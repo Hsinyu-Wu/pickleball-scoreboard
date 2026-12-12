@@ -1,5 +1,7 @@
 # Pickleball Scoreboard
 
+**Version 1.0.0**
+
 A single-page, mobile-first scoreboard for pickleball. Tap the side that won the rally and the app keeps the score, tracks who serves, from which court, and to whom — following the USA Pickleball rules.
 
 **Live app:** https://hsinyu-wu.github.io/pickleball-scoreboard/ (requires GitHub Pages to be enabled for this repository)
@@ -66,6 +68,20 @@ The interface is in Traditional Chinese. Everything lives in one self-contained 
 ## Reporting issues
 
 Use the 🐞 **report** button inside the app, or open an issue in this repository. Include the device, the screen orientation and the steps that led to the problem.
+
+## Versioning
+
+The app follows [Semantic Versioning](https://semver.org/). The current version is shown at the bottom of the home screen and is included automatically in issue reports. It is defined in `index.html` as `APP_VERSION`.
+
+### Changelog
+
+- **1.0.0** (2026-12-12) – First release:
+  - Simple and Pro modes, with singles or doubles.
+  - Side-out and rally scoring, with server tracking.
+  - Random first server.
+  - Undo and manual corrections.
+  - Portrait and landscape layouts, with tablet support.
+  - In-app issue reporting.
 
 ## References
 
