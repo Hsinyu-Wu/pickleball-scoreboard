@@ -56,10 +56,12 @@ input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1
 .serveinfo{text-align:center;font-size:15px;padding:7px 4px 6px;line-height:1.35}
 .court{position:relative;flex:1;min-height:300px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;
   background:var(--outer);padding:8px;gap:0}
-.half{flex:1;display:flex;flex-direction:column;position:relative;width:100%;text-align:left;padding:0;border-radius:6px;overflow:hidden}
+.half,.s-half{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation;outline:none}
+.half{flex:1 1 0;min-height:0;display:grid;grid-template-rows:1.6fr 1fr;position:relative;width:100%;text-align:left;padding:0;border-radius:6px;overflow:hidden}
+.half.bot{grid-template-rows:1fr 1.6fr}
 .half.top{border-bottom:3px solid #fff}
 .half.bot{border-top:3px solid #fff}
-.boxes{flex:1.6;display:flex;background:var(--court)}
+.boxes{display:grid;grid-template-columns:1fr 1fr;background:var(--court);min-height:0;min-width:0}
 .box{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   border:2px solid rgba(255,255,255,.85);margin:-1px;font-size:17px;font-weight:700;padding:4px;text-align:center;word-break:break-all}
 .box .side{position:absolute;top:4px;left:6px;font-size:10px;font-weight:600;color:rgba(255,255,255,.6)}
@@ -127,7 +129,7 @@ table.res th{color:var(--muted);font-weight:600;font-size:12px}
 .result{text-align:center;font-size:16px;font-weight:700;min-height:26px;margin-top:10px}
 .btn:disabled{opacity:.35}
 .s-court{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
-.s-half{flex:1;display:flex;flex-direction:column;border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden;padding:0;min-height:0}
+.s-half{flex:1 1 0;display:flex;flex-direction:column;border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden;padding:0;min-height:0}
 .s-half.serving{border-color:var(--gold)}
 .s-half:active{filter:brightness(1.25)}
 .s-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
@@ -151,19 +153,21 @@ textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid v
 .land .call .nums{font-size:clamp(30px, 7vh, 64px)}
 .land .lhead .serveinfo,.land .lhead .s-info{flex:1;display:flex;align-items:center;justify-content:center;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .land .court{flex-direction:row;min-height:0}
-.land .half{flex-direction:row}
+.land .half{grid-template-rows:none;grid-template-columns:1.6fr 1fr}
+.land .half.bot{grid-template-columns:1fr 1.6fr}
 .land .half.top{border-bottom:0;border-right:3px solid #fff}
 .land .half.bot{border-top:0;border-left:3px solid #fff}
-.land .boxes{flex-direction:column}
+.land .boxes{grid-template-columns:none;grid-template-rows:1fr 1fr}
 .land .kitchen{flex-direction:column;justify-content:center;gap:2px;text-align:center;border-left:0;border-right:0;
   border-top:2px solid rgba(255,255,255,.85);border-bottom:2px solid rgba(255,255,255,.85)}
 .land .kitchen .sc{font-size:clamp(40px, 11vh, 110px)}
 .land .kitchen .tn{font-size:clamp(16px, 2.6vh, 26px)}
 .land .serveinfo{font-size:clamp(15px, 2.4vh, 22px)}
 .land .s-court{flex-direction:row}
-.land .s-half{flex-direction:row}
-.land .minis{flex-direction:column;width:30%;padding:8px}
-.land .mini{height:auto;flex:1;flex-direction:column;gap:2px}
+.land .s-half{display:grid;grid-template-columns:30% 1fr;grid-template-rows:100%}
+.land .s-half.sb{grid-template-columns:1fr 30%}
+.land .minis{display:grid;grid-template-rows:1fr 1fr;grid-template-columns:none;min-height:0;padding:8px}
+.land .mini{height:auto;min-height:0;flex-direction:column;gap:2px}
 .land .s-score{font-size:min(30vh,150px)}
 .land .bottombar{padding-top:6px}
 .land .bottombar button{padding:9px 4px}
@@ -213,7 +217,9 @@ textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid v
   .land .kitchen .sc{font-size:clamp(64px, 12vh, 140px)}
   .land .kitchen .tn{font-size:clamp(22px, 3vh, 32px)}
   .land .s-score{font-size:min(34vh,340px)}
-  .land .minis{width:26%;padding:12px}
+  .land .minis{padding:12px}
+  .land .s-half{grid-template-columns:26% 1fr}
+  .land .s-half.sb{grid-template-columns:1fr 26%}
   .land .bottombar button{padding:16px 6px}
 }
 </style>
@@ -562,7 +568,7 @@ function renderSimplePlay() {
       return `<div class="mini ${srv ? 'srv' : rcv ? 'rcv' : ''}">${srv ? '🎾 發球' : rcv ? '接發' : ''}<span>${side === 'R' ? '右區' : '左區'}</span></div>`;
     }).join('')}</div>`;
     const main = `<div class="s-main"><div class="s-name" style="color:${TC(t)}">${tn(t)}${t === s ? ' 🎾' : ''}</div><div class="s-score" style="color:${TC(t)}">${g.score[t]}</div><div class="s-hint">${tn(t)}贏球 → 點這裡</div></div>`;
-    return `<button class="s-half ${t === s ? 'serving' : ''}" data-act="rally" data-team="${t}" aria-label="${tn(t)} 贏這球">${pos === 'top' ? minis + main : main + minis}</button>`;
+    return `<div role="button" tabindex="0" class="s-half ${pos === 'top' ? 'sa' : 'sb'} ${t === s ? 'serving' : ''}" data-act="rally" data-team="${t}" aria-label="${tn(t)} 贏這球">${pos === 'top' ? minis + main : main + minis}</div>`;
   };
   return `<div class="play">
     <div class="lhead"><div class="call"><div class="nums">${callHtml}</div><div class="lbl">發球方 - 接發方${PB.showServerNum(st) ? ' - 第幾位發球' : ''}（${PB.isDoubles(st) ? '雙打' : '單打'}・打到 ${st.config.target} 分）</div></div>
@@ -658,7 +664,7 @@ function renderPlay() {
       return `<div class="box ${cls}"><span class="side">${sideTxt(side)}</span>${p === null ? '—' : pn(t, p)}${tag}</div>`;
     }).join('');
     const kit = `<div class="kitchen"><div><div class="tn">${chip(t)}${tn(t)}${t === s ? ' 🎾' : ''}</div><div class="hint">點此＝${tn(t)}贏這球${g.timeouts[t] ? ` · 暫停 ${g.timeouts[t]}/${PB.timeoutsAllowed(st)}` : ''}</div></div><div class="sc" style="color:${TC(t)}">${g.score[t]}</div></div>`;
-    return `<button class="half ${pos}" data-act="rally" data-team="${t}" aria-label="${tn(t)} 贏這球">${pos === 'top' ? `<div class="boxes">${boxes}</div>${kit}` : `${kit}<div class="boxes">${boxes}</div>`}</button>`;
+    return `<div role="button" tabindex="0" class="half ${pos}" data-act="rally" data-team="${t}" aria-label="${tn(t)} 贏這球">${pos === 'top' ? `<div class="boxes">${boxes}</div>${kit}` : `${kit}<div class="boxes">${boxes}</div>`}</div>`;
   };
   const games = cfg.bestOf > 1 ? `<span class="games">${chip(0)}${st.wins[0]} : ${st.wins[1]}${chip(1).replace('margin-right:6px', 'margin-left:6px')}</span>` : '';
   return `<div class="play">
@@ -975,6 +981,10 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   if (performance.now() < guardUntil) return;     // tap landed on a just-appeared screen/modal (double-tap)
   const fn = actions[el.dataset.act]; if (fn) fn(el.dataset);
+});
+document.addEventListener('touchstart', () => { }, { passive: true });   // enables :active feedback on iOS
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role=button][data-act]')) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener('input', e => {
   const el = e.target;
