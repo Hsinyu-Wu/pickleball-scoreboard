@@ -133,6 +133,8 @@ table.res th{color:var(--muted);font-weight:600;font-size:12px}
 .mini span{font-size:11px;opacity:.65;font-weight:600}
 .mini.srv{background:var(--gold);color:#1a1400}
 .mini.rcv{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 3px #fff}
+textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;resize:vertical}
+.linkbtn{display:block;margin:22px auto 0;color:var(--muted);font-size:14px;padding:10px;text-decoration:underline}
 .s-info{text-align:center;font-size:16px;font-weight:700;padding:6px 0 8px}
 </style>
 </head>
@@ -374,6 +376,9 @@ const KEY = 'pb-scorer-v1';
 let st = null, history = [], draft = PB.clone(PB.DEFAULT_CONFIG);
 const ui = { sheet: null, confirm: null, rolling: false };
 let nav = { screen: 'home', type: 'doubles', target: 11, first: null, random: false };   // home | simple | pro
+const REPO_URL = 'https://github.com/Hsinyu-Wu/pickleball-scoreboard';
+const APP_VERSION = '2026-12-12';
+ui.report = { kind: 'bug', text: '', attach: true };
 const SIMPLE_TEAMS = [{ name: '綠隊', players: ['綠1', '綠2'] }, { name: '橘隊', players: ['橘1', '橘2'] }];
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify({ st, history: history.slice(-300), draft, nav })); } catch (e) { } }
@@ -426,6 +431,7 @@ function renderHome() {
       <div class="t">⚙️ 專業模式</div>
       <div class="d">單打／雙打、傳統或 Rally 計分、多局制、選手名稱、站位顯示、暫停、換場與各種手動修正。</div>
     </button>
+    <button class="linkbtn" data-act="sheet" data-val="report">🐞 回報問題 / 功能建議</button>
   </div>`;
 }
 
@@ -601,6 +607,7 @@ function renderMatchEnd() {
     <button class="btn" data-act="copy">複製比賽結果</button>
     <button class="btn" data-act="newmatch">新比賽（修改設定）</button>
     <button class="btn" data-act="gohome">回首頁</button>
+    <button class="linkbtn" data-act="sheet" data-val="report">🐞 回報問題 / 功能建議</button>
     <button class="btn" data-act="undo" ${history.length ? '' : 'disabled'}>↶ 復原</button>
   </div>`;
 }
@@ -609,7 +616,21 @@ function renderMatchEnd() {
 function renderOverlay() {
   const ov = document.getElementById('overlay');
   let html = '';
-  if (ui.confirm) {
+  if (ui.sheet === 'report' && !ui.confirm) {
+    const R = ui.report;
+    html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div>
+      <h2 style="margin-top:0">🐞 回報問題 / 功能建議</h2>
+      ${seg('rkind', 'kind', [['bug', '問題回報'], ['feature', '功能建議']], R.kind)}
+      <label class="f">${R.kind === 'bug' ? '發生了什麼事？（做了什麼操作、預期結果、實際結果）' : '希望新增或改進什麼？'}</label>
+      <textarea data-rtext="1" placeholder="${R.kind === 'bug' ? '例：雙打 5-3-2 時按了橘隊贏球，發球員顯示錯誤…' : '例：希望可以記錄每位選手的得分…'}">${esc(R.text)}</textarea>
+      ${st ? `<div class="toggle" style="margin-top:8px"><div><div style="font-weight:700">附上目前比賽狀態</div><div class="sub">比分、賽制與最近的計分紀錄，方便重現問題</div></div>
+        <button class="switch ${R.attach ? 'on' : ''}" data-act="rattach" aria-label="附上目前比賽狀態"></button></div>` : ''}
+      <button class="btn primary" data-act="rsend">前往 GitHub 送出</button>
+      <button class="btn" data-act="rcopy">複製內容</button>
+      <div class="note">送出會開啟 GitHub 的新 issue 頁面並自動帶入內容，需登入 GitHub 帳號後按「Create」。沒有帳號可先「複製內容」再用其他方式傳給開發者。</div>
+      <button class="btn" data-act="close">關閉</button>
+    </div>`;
+  } else if (ui.confirm) {
     html = `<div class="scrim" data-act="close"></div><div class="modal"><div style="font-size:17px;font-weight:700;line-height:1.5">${ui.confirm.text}</div>
       <div class="grid2" style="margin-top:16px"><button class="btn sm" data-act="close">取消</button><button class="btn sm primary" data-act="confirm-yes">確定</button></div></div>`;
   } else if (st && st.phase === 'gameEnd' && st.config.simple) {
@@ -632,6 +653,7 @@ function renderOverlay() {
         ${PB.showServerNum(st) ? '<button class="btn sm" data-act="op" data-val="toggleServerNum">第 1⇄2 位發球</button>' : ''}
       </div>
       <button class="btn sm" data-act="ask-srestart" style="margin-top:8px;width:100%">重新開始這局</button>
+      <button class="btn sm" data-act="sheet" data-val="report" style="margin-top:8px;width:100%">🐞 回報問題 / 建議</button>
       <button class="btn sm danger" data-act="ask-home" style="margin-top:8px;width:100%">結束並回首頁</button>
       <button class="btn" data-act="close">關閉</button>
     </div>`;
@@ -677,6 +699,7 @@ function renderOverlay() {
       </div>
       <button class="btn sm danger" data-act="ask-endmatch" style="margin-top:8px;width:100%">結束整場比賽</button>
       <button class="btn sm danger" data-act="ask-reset" style="margin-top:8px;width:100%">放棄並重新設定</button>
+      <button class="btn sm" data-act="sheet" data-val="report" style="margin-top:8px;width:100%">🐞 回報問題 / 建議</button>
       <button class="btn" data-act="close">關閉</button>
     </div>`;
   } else if (ui.sheet === 'log' && st && st.g) {
@@ -709,7 +732,41 @@ function resultText() {
   if (st.matchWinner !== null) L.push(`勝方：${PB.teamName(st, st.matchWinner)}`);
   return L.join('\n');
 }
+function reportTitle() {
+  const R = ui.report, first = (R.text.trim().split('\n')[0] || '').slice(0, 60);
+  return `${R.kind === 'bug' ? '[Bug]' : '[建議]'} ${first || (R.kind === 'bug' ? '問題回報' : '功能建議')}`;
+}
+function reportBody() {
+  const R = ui.report, L = [];
+  L.push(R.kind === 'bug' ? '## 問題描述' : '## 建議內容', '', R.text.trim() || '（未填寫）', '');
+  L.push('## 環境', `- 版本：${APP_VERSION}`, `- 裝置：${navigator.userAgent}`, `- 畫面：${window.innerWidth}×${window.innerHeight}`);
+  if (st && R.attach) {
+    const c = st.config;
+    L.push('', '## 比賽狀態',
+      `- 模式：${c.simple ? '簡單' : '專業'}／${c.type === 'doubles' ? '雙打' : '單打'}／${c.scoring === 'rally' ? 'Rally' : '傳統'}／${c.target} 分／領先 ${c.winBy}／${c.bestOf} 局`,
+      `- 階段：${st.phase}　局數：${st.wins[0]}:${st.wins[1]}`);
+    if (st.g) {
+      const g = st.g;
+      L.push(`- 第 ${g.n} 局 比分：${g.score[0]}:${g.score[1]}　呼報：${PB.scoreCall(st)}　發球：${PB.playerName(st, g.servingTeam, g.serverPlayer)}（${PB.serverSide(st) === 'R' ? '右' : '左'}區）`);
+      const tail = g.log.slice(-15).map(e => e.type === 'manual' ? `#${e.i} 手動：${e.text} → ${e.after}` : `#${e.i} ${e.before} ${e.server}發，${PB.teamName(st, e.winner)}贏 → ${e.after}`);
+      if (tail.length) L.push('', '<details><summary>最近計分紀錄</summary>', '', ...tail.map(x => '- ' + x), '', '</details>');
+    }
+  }
+  return L.join('\n');
+}
 const actions = {
+  rkind(d) { ui.report.kind = d.val; renderOverlay(); },
+  rattach() { ui.report.attach = !ui.report.attach; renderOverlay(); },
+  rsend() {
+    const url = `${REPO_URL}/issues/new?title=${encodeURIComponent(reportTitle())}&body=${encodeURIComponent(reportBody())}`;
+    const w = window.open(url, '_blank');        // ('noopener' would make window.open return null)
+    if (w) { try { w.opener = null; } catch (e) { } } else location.href = url;
+    ui.report.text = ''; ui.sheet = null; renderOverlay(); toast('已開啟 GitHub');
+  },
+  rcopy() {
+    const t = reportTitle() + '\n\n' + reportBody();
+    try { navigator.clipboard.writeText(t).then(() => toast('已複製'), () => toast('複製失敗')); } catch (e) { toast('複製失敗'); }
+  },
   draft(d) {
     let v = d.val;
     if (d.key === 'target') { if (v === 'custom') { draft.target = 7; } else draft.target = +v; }
@@ -791,6 +848,7 @@ document.addEventListener('input', e => {
     const t = +el.dataset.name, f = el.dataset.field;
     if (f === 'name') draft.teams[t].name = el.value; else draft.teams[t].players[+f.slice(1)] = el.value;
     save();
+  } else if (el.dataset.rtext) { ui.report.text = el.value;
   } else if (el.dataset.snum) { nav.target = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); save();
   } else if (el.dataset.num) { draft[el.dataset.num] = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); save(); }
 });
