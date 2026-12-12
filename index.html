@@ -16,14 +16,15 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
 body{touch-action:manipulation;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 #app{min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;
-  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app.playing{padding:0}   /* play screens: .play itself is exactly 100dvh and carries all four insets */
 .scroll{padding:16px 16px 28px;overflow:auto}
 h1{font-size:22px;margin:6px 0 4px}
 h2{font-size:15px;color:var(--muted);font-weight:600;margin:18px 0 8px;letter-spacing:.5px}
 .sub{color:var(--muted);font-size:13px;line-height:1.5}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
 .seg{display:flex;background:var(--panel2);border-radius:11px;padding:3px;gap:3px}
-.seg button{flex:1;padding:10px 6px;border-radius:9px;font-size:15px;color:var(--muted);font-weight:600}
+.seg button{flex:1;min-width:0;min-height:42px;padding:10px 6px;border-radius:9px;font-size:15px;color:var(--muted);font-weight:600;overflow-wrap:anywhere}
 .seg button.on{background:#e9eef8;color:#0b1220}
 .row{display:flex;gap:10px;align-items:center}
 .row > *{flex:1}
@@ -36,12 +37,14 @@ input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1
 .btn.sm{padding:10px;font-size:14px;font-weight:600;margin-top:0}
 .dotA{color:var(--a)} .dotB{color:var(--b)}
 .toggle{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
-.switch{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-.switch.on{background:var(--a)} .switch.on::after{left:23px}
+.switch{width:58px;height:44px;position:relative;flex:none}   /* 44px tap target, 50x30 track drawn by ::before */
+.switch::before{content:"";position:absolute;left:4px;top:7px;width:50px;height:30px;border-radius:15px;background:var(--line);transition:.2s}
+.switch::after{content:"";position:absolute;top:10px;left:7px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on::before{background:var(--a)} .switch.on::after{left:27px}
 
 /* ---- play screen ---- */
-.play{height:100dvh;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.play{height:100dvh;display:flex;flex-direction:column;
+  padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
 .topbar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:2px 2px 6px}
 .topbar .grow{flex:1}
 .games{font-weight:700;color:var(--text);font-size:14px}
@@ -68,12 +71,14 @@ input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1
 .box.empty{color:rgba(255,255,255,.25);font-weight:400;font-size:13px}
 .kitchen{flex:1;background:var(--kitchen);display:flex;align-items:center;justify-content:space-between;padding:4px 12px;
   border-left:2px solid rgba(255,255,255,.85);border-right:2px solid rgba(255,255,255,.85)}
-.kitchen .tn{font-size:16px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.4)}
-.kitchen .hint{font-size:11px;color:rgba(255,255,255,.7);font-weight:500}
+.kitchen > div:first-child{min-width:0;max-width:100%}
+.kitchen .tn{font-size:16px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kitchen .hint{font-size:11px;color:rgba(255,255,255,.7);font-weight:500;overflow-wrap:anywhere}
 .kitchen .sc{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 2px 4px rgba(0,0,0,.35)}
+.kitchen .tn,.kitchen .hint,.kitchen .sc{position:relative;z-index:2}   /* keep text above the serve arrow */
 .teamchip{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .half:active{filter:brightness(1.15)}
-.svgline{position:absolute;inset:0;pointer-events:none}
+.svgline{position:absolute;inset:0;pointer-events:none;z-index:1}
 .bottombar{display:flex;gap:8px;padding-top:8px}
 .bottombar button{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 4px;font-weight:700;font-size:15px}
 .bottombar button:disabled{opacity:.35}
@@ -84,15 +89,15 @@ input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1
 #overlay.show{display:block}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--panel);border-radius:18px 18px 0 0;
-  max-height:88dvh;overflow:auto;padding:14px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  max-height:88dvh;overflow:auto;padding:14px max(16px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));border-top:1px solid var(--line)}
 .modal{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);max-height:94dvh;overflow:auto;max-width:440px;margin:0 auto;background:var(--panel);
   border-radius:18px;padding:20px 18px;border:1px solid var(--line);text-align:center}
 .modal .big{font-size:40px;font-weight:900;margin:6px 0;font-variant-numeric:tabular-nums}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .adjrow{display:flex;align-items:center;gap:10px;margin:6px 0}
-.adjrow .nm{flex:1;font-weight:700}
+.adjrow .nm{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
 .adjrow .v{width:44px;text-align:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-.adjrow button{width:48px;height:44px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:22px;font-weight:700}
+.adjrow button{flex:none;width:48px;height:44px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:22px;font-weight:700}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .log{font-size:13px;line-height:1.5}
 .log .it{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
@@ -102,12 +107,13 @@ input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1
   font-weight:700;font-size:14px;z-index:40;pointer-events:none;transition:opacity .3s}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0}
 table.res{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
-table.res td,table.res th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+table.res td,table.res th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;overflow-wrap:anywhere}
+table.res td:first-child{white-space:nowrap}
 table.res th{color:var(--muted);font-weight:600;font-size:12px}
 .win{color:var(--gold);font-weight:800}
 .note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}
 /* ---- home & simple mode ---- */
-.back{color:var(--muted);font-size:15px;padding:6px 0;font-weight:600}
+.back{color:var(--muted);font-size:15px;min-height:44px;padding:10px 12px 10px 0;font-weight:600}
 .modecard{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin:12px 0}
 .modecard .t{font-size:22px;font-weight:800;margin-bottom:6px}
 .modecard .d{color:var(--muted);font-size:14px;line-height:1.55}
@@ -125,7 +131,7 @@ table.res th{color:var(--muted);font-weight:600;font-size:12px}
 .s-half.serving{border-color:var(--gold)}
 .s-half:active{filter:brightness(1.25)}
 .s-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
-.s-name{font-size:18px;font-weight:800}
+.s-name{font-size:18px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
 .s-score{font-size:min(16vh,130px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .s-hint{font-size:12px;color:var(--muted)}
 .minis{display:flex;gap:6px;padding:8px 10px}
@@ -137,12 +143,12 @@ textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid v
 .linkbtn{display:block;margin:22px auto 0;color:var(--muted);font-size:14px;padding:10px;text-decoration:underline}
 /* ---- landscape (class .land on #app, set from JS) ---- */
 #app.wide{max-width:none}
-.land .play{padding:6px 12px calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.land .play{padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
 .land .topbar{padding:0 2px 4px}
 .lhead{display:block}
 .land .lhead{display:flex;gap:10px;align-items:stretch;margin-bottom:6px}
 .land .lhead .call{flex:0 0 auto;padding:2px 16px;display:flex;flex-direction:column;justify-content:center}
-.land .call .nums{font-size:30px}
+.land .call .nums{font-size:clamp(30px, 7vh, 64px)}
 .land .lhead .serveinfo,.land .lhead .s-info{flex:1;display:flex;align-items:center;justify-content:center;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .land .court{flex-direction:row;min-height:0}
 .land .half{flex-direction:row}
@@ -151,7 +157,9 @@ textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid v
 .land .boxes{flex-direction:column}
 .land .kitchen{flex-direction:column;justify-content:center;gap:2px;text-align:center;border-left:0;border-right:0;
   border-top:2px solid rgba(255,255,255,.85);border-bottom:2px solid rgba(255,255,255,.85)}
-.land .kitchen .sc{font-size:40px}
+.land .kitchen .sc{font-size:clamp(40px, 11vh, 110px)}
+.land .kitchen .tn{font-size:clamp(16px, 2.6vh, 26px)}
+.land .serveinfo{font-size:clamp(15px, 2.4vh, 22px)}
 .land .s-court{flex-direction:row}
 .land .s-half{flex-direction:row}
 .land .minis{flex-direction:column;width:30%;padding:8px}
@@ -160,6 +168,19 @@ textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid v
 .land .bottombar{padding-top:6px}
 .land .bottombar button{padding:9px 4px}
 .s-info{text-align:center;font-size:16px;font-weight:700;padding:6px 0 8px}
+.winsline{display:flex;align-items:center;justify-content:center;gap:6px;font-size:28px;font-weight:900}
+.winsline .wn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;font-weight:800}
+.winsline .ws{flex:none;white-space:nowrap}
+.winsline .teamchip{flex:none;margin:0}
+/* simple game-end modal on short (landscape phone) screens */
+@media (max-height:420px){
+  .modal.sgame{padding:12px 14px}
+  .modal.sgame .trophy{display:inline;font-size:24px !important}
+  .modal.sgame .wt{display:inline;font-size:20px !important;margin-left:6px}
+  .modal.sgame .big{font-size:30px;margin:2px 0 4px}
+  .modal.sgame .acts{display:grid;grid-template-columns:1.2fr 1.4fr 1fr;gap:8px}
+  .modal.sgame .acts .btn{margin-top:0 !important;padding:10px 6px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -402,6 +423,7 @@ const ui = { sheet: null, confirm: null, rolling: false };
 let nav = { screen: 'home', type: 'doubles', target: 11, first: null, random: false };   // home | simple | pro
 const REPO_URL = 'https://github.com/Hsinyu-Wu/pickleball-scoreboard';
 const APP_VERSION = '2026-12-12';
+const MAX_URL = 7000;
 ui.report = { kind: 'bug', text: '', attach: true };
 const SIMPLE_TEAMS = [{ name: '綠隊', players: ['綠1', '綠2'] }, { name: '橘隊', players: ['橘1', '橘2'] }];
 
@@ -419,21 +441,29 @@ const tn = t => esc(PB.teamName(st, t));
 const pn = (t, p) => esc(PB.playerName(st, t, p));
 
 function act(fn) {
-  history.push(JSON.stringify(st));
-  if (history.length > 400) history.shift();
-  fn(st); save(); render();
+  const before = JSON.stringify(st);
+  fn(st);
+  const changed = JSON.stringify(st) !== before;
+  if (changed) { history.push(before); if (history.length > 400) history.shift(); }   // no-op actions add no undo step
+  save(); render();
+  return changed;
 }
 function undo() {
   if (!history.length) return;
   st = JSON.parse(history.pop()); save(); render(); toast('已復原');
 }
 let toastTimer;
-function toast(t) {
+function toast(t, ms = 1300) {
   let el = document.querySelector('.toast');
   if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
   el.textContent = t; el.style.opacity = 1;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, 1300);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, ms);
 }
+/* Tap guard: a double-tap whose 2nd tap lands on a modal / screen that the 1st tap just opened must not
+   trigger it. Any click within TAP_GUARD_MS after the visible screen or overlay changed is ignored.
+   Re-renders of the same screen (e.g. consecutive rally taps) do not arm the guard. */
+let guardUntil = 0;
+const armGuard = () => { guardUntil = performance.now() + (typeof window.TAP_GUARD_MS === 'number' ? window.TAP_GUARD_MS : 400); };
 function flash(t) {
   const f = document.getElementById('flash'); f.style.background = TC(t);
   if (f.animate) f.animate([{ opacity: .35 }, { opacity: 0 }], { duration: 350 });
@@ -534,10 +564,10 @@ function renderSetup() {
       <button class="switch ${d.endChange ? 'on' : ''}" data-act="draft" data-key="endChange" data-val="${d.endChange ? 0 : 1}" aria-label="換場提醒"></button></div>
     <h2>隊伍與選手</h2>
     ${[0, 1].map(t => `<div class="card">
-      ${dbl ? `<label class="f" style="margin-top:0">${chip(t)}隊名</label><input type="text" data-name="${t}" data-field="name" value="${esc(d.teams[t].name)}">` : ''}
+      ${dbl ? `<label class="f" style="margin-top:0">${chip(t)}隊名</label><input type="text" maxlength="12" data-name="${t}" data-field="name" value="${esc(d.teams[t].name)}">` : ''}
       <div class="row">
-        <div><label class="f">${dbl ? '' : chip(t)}${dbl ? '選手 1' : (t === 0 ? '選手 A' : '選手 B')}</label><input type="text" data-name="${t}" data-field="p0" value="${esc(d.teams[t].players[0])}"></div>
-        ${dbl ? `<div><label class="f">選手 2</label><input type="text" data-name="${t}" data-field="p1" value="${esc(d.teams[t].players[1])}"></div>` : ''}
+        <div><label class="f">${dbl ? '' : chip(t)}${dbl ? '選手 1' : (t === 0 ? '選手 A' : '選手 B')}</label><input type="text" maxlength="12" data-name="${t}" data-field="p0" value="${esc(d.teams[t].players[0])}"></div>
+        ${dbl ? `<div><label class="f">選手 2</label><input type="text" maxlength="12" data-name="${t}" data-field="p1" value="${esc(d.teams[t].players[1])}"></div>` : ''}
       </div></div>`).join('')}
     <button class="btn primary" data-act="start-match">下一步：選擇發球與站位</button>
     <div class="note">規則依據 USA Pickleball 官方規則。傳統制：只有發球方能得分，雙打每局第一個發球輪只有一位發球員（0-0-2）。Rally 制：每球都得分，但決勝分只能由發球方取得。</div>
@@ -547,7 +577,7 @@ function renderSetup() {
 /* ---------- pregame ---------- */
 function renderPregame() {
   const p = st.pre, cfg = st.config, dbl = PB.isDoubles(st), n = st.games.length + 1;
-  const wins = cfg.bestOf > 1 ? `<div class="card" style="text-align:center"><div class="sub">目前局數</div><div style="font-size:28px;font-weight:900">${chip(0)}${tn(0)} ${st.wins[0]} : ${st.wins[1]} ${tn(1)}${chip(1)}</div>
+  const wins = cfg.bestOf > 1 ? `<div class="card" style="text-align:center"><div class="sub">目前局數</div><div class="winsline">${chip(0)}<span class="wn">${tn(0)}</span><span class="ws">${st.wins[0]} : ${st.wins[1]}</span><span class="wn">${tn(1)}</span>${chip(1)}</div>
     <div class="sub">${st.games.map(g => `第${g.n}局 ${g.score[0]}:${g.score[1]}`).join('　')}</div></div>` : '';
   return `<div class="scroll">
     <h1>第 ${n} 局 準備</h1>
@@ -642,11 +672,12 @@ function renderMatchEnd() {
 }
 
 /* ---------- overlay ---------- */
+let ovKey = '', confirmSeq = 0;
 function renderOverlay() {
   const ov = document.getElementById('overlay');
-  let html = '';
+  let html = '', key = '';
   if (ui.sheet === 'report' && !ui.confirm) {
-    const R = ui.report;
+    const R = ui.report; key = 'report';
     html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div>
       <h2 style="margin-top:0">🐞 回報問題 / 功能建議</h2>
       ${seg('rkind', 'kind', [['bug', '問題回報'], ['feature', '功能建議']], R.kind)}
@@ -660,26 +691,27 @@ function renderOverlay() {
       <button class="btn" data-act="close">關閉</button>
     </div>`;
   } else if (ui.confirm) {
+    key = 'confirm' + confirmSeq;
     html = `<div class="scrim" data-act="close"></div><div class="modal"><div style="font-size:17px;font-weight:700;line-height:1.5">${ui.confirm.text}</div>
       <div class="grid2" style="margin-top:16px"><button class="btn sm" data-act="close">取消</button><button class="btn sm primary" data-act="confirm-yes">確定</button></div></div>`;
   } else if (st && st.phase === 'gameEnd' && st.config.simple) {
-    const g = st.g, w = g.pendingWinner;
-    html = `<div class="scrim"></div><div class="modal">
-      <div style="font-size:40px">🏆</div>
-      <div style="font-size:26px;font-weight:900;color:${TC(w)}">${tn(w)} 獲勝</div>
+    const g = st.g, w = g.pendingWinner; key = 'sgameEnd';
+    html = `<div class="scrim"></div><div class="modal sgame">
+      <div class="trophy" style="font-size:40px">🏆</div>
+      <div class="wt" style="font-size:26px;font-weight:900;color:${TC(w)}">${tn(w)} 獲勝</div>
       <div class="big">${g.score[0]} : ${g.score[1]}</div>
-      <button class="btn primary" data-act="sagain">再來一局</button>
+      <div class="acts"><button class="btn primary" data-act="sagain">再來一局</button>
       <button class="btn" data-act="undo">↶ 復原這一球（還沒結束）</button>
-      <button class="btn sm" data-act="sdone" style="margin-top:8px;width:100%">回首頁</button>
+      <button class="btn sm" data-act="sdone" style="margin-top:8px;width:100%">回首頁</button></div>
     </div>`;
   } else if (ui.sheet === 'smenu' && st && st.g) {
-    const g = st.g;
+    const g = st.g; key = 'smenu';
     html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div>
       <h2 style="margin-top:0">修正比分</h2>
       ${[0, 1].map(t => `<div class="adjrow"><span class="nm">${chip(t)}${tn(t)}</span><button data-act="adj" data-team="${t}" data-val="-1">−</button><span class="v">${g.score[t]}</span><button data-act="adj" data-team="${t}" data-val="1">+</button></div>`).join('')}
       <div class="grid2" style="margin-top:12px">
         <button class="btn sm" data-act="op" data-val="forceSideOut">交換發球權</button>
-        ${PB.showServerNum(st) ? '<button class="btn sm" data-act="op" data-val="toggleServerNum">第 1⇄2 位發球</button>' : ''}
+        ${PB.showServerNum(st) ? '<button class="btn sm" data-act="stoggle">第 1⇄2 位發球</button>' : ''}
       </div>
       <button class="btn sm" data-act="ask-srestart" style="margin-top:8px;width:100%">重新開始這局</button>
       <button class="btn sm" data-act="sheet" data-val="report" style="margin-top:8px;width:100%">🐞 回報問題 / 建議</button>
@@ -688,7 +720,7 @@ function renderOverlay() {
     </div>`;
   } else if (st && st.phase === 'gameEnd') {
     const g = st.g, w = g.pendingWinner, need = PB.gamesNeeded(st.config);
-    const matchOver = st.wins[w] + 1 >= need;
+    const matchOver = st.wins[w] + 1 >= need; key = 'gameEnd';
     html = `<div class="scrim"></div><div class="modal">
       <div class="sub">第 ${g.n} 局結束？</div>
       <div style="font-size:22px;font-weight:800;color:${TC(w)};margin-top:6px">${tn(w)} 拿下本局</div>
@@ -698,6 +730,7 @@ function renderOverlay() {
       <div class="grid2" style="margin-top:8px"><button class="btn sm" data-act="undo">↶ 復原這一球</button><button class="btn sm" data-act="continue-game">繼續打（不結束）</button></div>
     </div>`;
   } else if (st && st.phase === 'playing' && st.g.endChangePrompt) {
+    key = 'endChange';
     html = `<div class="scrim"></div><div class="modal">
       <div style="font-size:30px">🔄</div>
       <div style="font-size:19px;font-weight:800;margin:6px 0">換場時間</div>
@@ -706,7 +739,7 @@ function renderOverlay() {
       <button class="btn" data-act="ack-end" data-val="0">略過</button>
     </div>`;
   } else if (ui.sheet === 'menu' && st && st.g) {
-    const g = st.g, dbl = PB.isDoubles(st);
+    const g = st.g, dbl = PB.isDoubles(st); key = 'menu';
     html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div>
       <h2 style="margin-top:0">比分調整</h2>
       ${[0, 1].map(t => `<div class="adjrow"><span class="nm">${chip(t)}${tn(t)}</span><button data-act="adj" data-team="${t}" data-val="-1">−</button><span class="v">${g.score[t]}</span><button data-act="adj" data-team="${t}" data-val="1">+</button></div>`).join('')}
@@ -732,6 +765,7 @@ function renderOverlay() {
       <button class="btn" data-act="close">關閉</button>
     </div>`;
   } else if (ui.sheet === 'log' && st && st.g) {
+    key = 'log';
     const resTxt = e => {
       if (e.type === 'manual') return `<span style="color:var(--gold)">✎ ${esc(e.text)}</span>`;
       const who = `${chip(e.winner)}${tn(e.winner)}贏球`;
@@ -741,23 +775,32 @@ function renderOverlay() {
     const items = st.g.log.slice().reverse().map(e => `<div class="it"><span class="no">#${e.i}</span><span>${resTxt(e)}</span></div>`).join('') || '<div class="sub">尚無紀錄</div>';
     html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div><h2 style="margin-top:0">第 ${st.g.n} 局紀錄（新→舊）</h2><div class="log">${items}</div><button class="btn" data-act="close">關閉</button></div>`;
   }
+  const old = ov.querySelector('.sheet'), keepScroll = old && key === ovKey ? old.scrollTop : 0;
   ov.innerHTML = html; ov.className = html ? 'show' : '';
+  if (keepScroll) { const sh = ov.querySelector('.sheet'); if (sh) sh.scrollTop = keepScroll; }   // same sheet re-rendered: keep position
+  if (key !== ovKey) { ovKey = key; armGuard(); }
 }
 
 /* ---------- actions ---------- */
-function ask(text, fn) { ui.confirm = { text, fn }; renderOverlay(); }
+function ask(text, fn) { ui.confirm = { text, fn }; confirmSeq++; renderOverlay(); }
 const isLand = () => window.innerWidth > window.innerHeight;
-function render() {
+const isPlaying = () => !!(st && st.g && (st.phase === 'playing' || st.phase === 'gameEnd'));
+const screenKey = () => !st ? nav.screen : st.phase === 'pregame' ? 'pre' + st.games.length : st.phase === 'matchEnd' ? 'end' : 'play';
+let lastScreen = null;
+function render(keepOverlay) {
   const app = document.getElementById('app');
-  const playing = st && st.g && (st.phase === 'playing' || st.phase === 'gameEnd');
-  app.classList.toggle('land', !!(playing && isLand()));
-  app.classList.toggle('wide', !!(playing && isLand()));
+  const playing = isPlaying(), sk = screenKey(), newScreen = sk !== lastScreen;
+  if (newScreen) { ui.sheet = null; if (lastScreen !== null) armGuard(); lastScreen = sk; }
+  app.classList.toggle('playing', playing);
+  app.classList.toggle('land', playing && isLand());
+  app.classList.toggle('wide', playing && isLand());
   if (!st) app.innerHTML = nav.screen === 'simple' ? renderSimpleSetup() : nav.screen === 'pro' ? renderSetup() : renderHome();
   else if (st.phase === 'pregame') app.innerHTML = renderPregame();
   else if (st.phase === 'matchEnd') app.innerHTML = renderMatchEnd();
   else if (st.config.simple) app.innerHTML = renderSimplePlay();
   else { app.innerHTML = renderPlay(); requestAnimationFrame(drawServeLine); }
-  renderOverlay();
+  if (newScreen) window.scrollTo(0, 0);
+  if (!keepOverlay) renderOverlay();
 }
 function resultText() {
   const L = [`匹克球比賽結果（${new Date().toLocaleDateString('zh-TW')}）`, `${PB.teamName(st, 0)} vs ${PB.teamName(st, 1)}　局數 ${st.wins[0]}:${st.wins[1]}`];
@@ -791,10 +834,18 @@ const actions = {
   rkind(d) { ui.report.kind = d.val; renderOverlay(); },
   rattach() { ui.report.attach = !ui.report.attach; renderOverlay(); },
   rsend() {
-    const url = `${REPO_URL}/issues/new?title=${encodeURIComponent(reportTitle())}&body=${encodeURIComponent(reportBody())}`;
+    const mk = b => `${REPO_URL}/issues/new?title=${encodeURIComponent(reportTitle())}&body=${encodeURIComponent(b)}`;
+    let url = mk(reportBody()), cut = false;
+    if (url.length > MAX_URL) {                   // GitHub rejects very long URLs: truncate the body (by code point)
+      const cps = Array.from(reportBody()), note = '\n\n…（內容過長已截斷，完整內容請用 App 內「複製內容」貼上）';
+      let lo = 0, hi = cps.length;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (mk(cps.slice(0, m).join('') + note).length <= MAX_URL) lo = m; else hi = m - 1; }
+      url = mk(cps.slice(0, lo).join('') + note); cut = true;
+    }
     const w = window.open(url, '_blank');        // ('noopener' would make window.open return null)
     if (w) { try { w.opener = null; } catch (e) { } } else location.href = url;
-    ui.report.text = ''; ui.sheet = null; renderOverlay(); toast('已開啟 GitHub');
+    if (cut) toast('內容過長，GitHub 頁面中已截斷；請按「複製內容」取得完整內容貼上', 4000);   // keep text & sheet open for 複製內容
+    else { ui.report.text = ''; ui.sheet = null; renderOverlay(); toast('已開啟 GitHub'); }
   },
   rcopy() {
     const t = reportTitle() + '\n\n' + reportBody();
@@ -847,21 +898,25 @@ const actions = {
     if (d.key === 'starter') st.pre.starters[+d.team] = +d.val; else st.pre[d.key] = +d.val;
     save(); render();
   },
-  'start-game'() { act(s => PB.startGame(s)); },
+  'start-game'() { ui.sheet = null; act(s => PB.startGame(s)); },
   rally(d) { const t = +d.team; act(s => PB.rally(s, t)); flash(t); },
   undo() { ui.sheet = null; undo(); },
   sheet(d) { ui.sheet = d.val; renderOverlay(); },
   close() { ui.sheet = null; ui.confirm = null; renderOverlay(); },
   'confirm-yes'() { const f = ui.confirm && ui.confirm.fn; ui.confirm = null; ui.sheet = null; f && f(); render(); },
   adj(d) { act(s => PB.adjustScore(s, +d.team, +d.val)); },
-  op(d) { act(s => PB[d.val](s)); toast('已更新'); },
-  swappos(d) { act(s => PB.swapPositions(s, +d.team)); toast('已交換站位'); },
-  timeout(d) { act(s => PB.useTimeout(s, +d.team)); toast('暫停已記錄'); },
+  op(d) {
+    if (d.val === 'swapEnds') ui.sheet = null;    // close the menu so the swap is visible
+    if (act(s => PB[d.val](s))) toast(d.val === 'swapEnds' ? '已換場' : '已更新');
+  },
+  stoggle() { act(s => { PB.toggleServerNum(s); PB.swapServerPlayer(s); }); toast('已更新'); },   // simple: server 1⇄2 = the partner serves
+  swappos(d) { if (act(s => PB.swapPositions(s, +d.team))) toast('已交換站位'); },
+  timeout(d) { if (act(s => PB.useTimeout(s, +d.team))) toast('暫停已記錄'); },
   'ask-endgame'(d) { const t = +d.team; ask(`確定判定 ${tn(t)} 贏得第 ${st.g.n} 局？（${st.g.score[0]}:${st.g.score[1]}）`, () => act(s => PB.endGameManual(s, t))); },
   'ask-endmatch'() { ask('確定現在結束整場比賽？', () => act(s => PB.endMatch(s))); },
   'ask-reset'() { ask('放棄目前比賽並回到設定頁？', () => { draft = PB.clone(st.config); st = null; history = []; nav.screen = 'pro'; save(); }); },
-  'confirm-game'() { act(s => PB.confirmGameEnd(s)); },
-  'continue-game'() { act(s => PB.continueGame(s)); toast('繼續比賽，可從「更多」手動結束本局'); },
+  'confirm-game'() { ui.sheet = null; act(s => PB.confirmGameEnd(s)); },
+  'continue-game'() { ui.sheet = null; act(s => PB.continueGame(s)); toast('繼續比賽，可從「更多」手動結束本局'); },
   'ack-end'(d) { act(s => PB.ackEndChange(s, d.val === '1')); },
   rematch() { const cfg = st.config; st = PB.createMatch(cfg); history = []; save(); render(); },
   newmatch() { draft = PB.clone(st.config); st = null; history = []; nav.screen = 'pro'; save(); render(); },
@@ -873,6 +928,7 @@ const actions = {
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  if (performance.now() < guardUntil) return;     // tap landed on a just-appeared screen/modal (double-tap)
   const fn = actions[el.dataset.act]; if (fn) fn(el.dataset);
 });
 document.addEventListener('input', e => {
@@ -885,10 +941,16 @@ document.addEventListener('input', e => {
   } else if (el.dataset.snum) { nav.target = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); save();
   } else if (el.dataset.num) { draft[el.dataset.num] = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); save(); }
 });
+document.addEventListener('change', e => {        // show the clamped custom target once editing is done
+  const el = e.target;
+  if (el.dataset.snum) el.value = nav.target;
+  else if (el.dataset.num) el.value = draft[el.dataset.num];
+});
 let lastLand = isLand(), rzTimer;
 window.addEventListener('resize', () => {
   clearTimeout(rzTimer);
-  rzTimer = setTimeout(() => { if (isLand() !== lastLand) { lastLand = isLand(); render(); } else drawServeLine(); }, 80);
+  // only play screens depend on orientation; re-render just #app so open sheets/inputs keep focus & scroll
+  rzTimer = setTimeout(() => { if (isLand() !== lastLand) { lastLand = isLand(); if (isPlaying()) render(true); } else drawServeLine(); }, 80);
 });
 load(); render();
 </script>
