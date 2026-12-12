@@ -181,6 +181,41 @@ textarea{width:100%;min-height:120px;background:var(--panel2);border:1px solid v
   .modal.sgame .acts{display:grid;grid-template-columns:1.2fr 1.4fr 1fr;gap:8px}
   .modal.sgame .acts .btn{margin-top:0 !important;padding:10px 6px;font-size:14px}
 }
+/* ---- tablets (iPad etc.): play screens use the full width, everything scales up ---- */
+@media (min-width:700px) and (min-height:700px){
+  #app:not(.playing){max-width:760px}
+  .scroll,.modal{zoom:1.32}
+  .sheet{max-width:720px;font-size:17px}
+  .sheet .btn.sm{font-size:16px;min-height:50px}
+  .topbar{font-size:17px}
+  .call{padding:10px 12px 12px}
+  .call .nums{font-size:80px}
+  .call .lbl{font-size:15px}
+  .serveinfo,.s-info{font-size:26px;padding:12px 4px}
+  .box{font-size:30px;gap:8px}
+  .box .side{font-size:15px;top:8px;left:10px}
+  .box .tag{font-size:17px;padding:4px 14px;border-radius:14px}
+  .kitchen{padding:8px 28px}
+  .kitchen .tn{font-size:28px}
+  .kitchen .hint{font-size:16px}
+  .kitchen .sc{font-size:92px}
+  .bottombar{gap:12px;padding-top:12px}
+  .bottombar button{font-size:22px;padding:20px 6px;border-radius:16px}
+  .s-court{gap:12px}
+  .s-name{font-size:32px}
+  .s-hint{font-size:17px}
+  .s-score{font-size:min(18vh,240px)}
+  .minis{gap:10px;padding:12px 14px}
+  .mini{height:84px;font-size:24px;border-radius:14px}
+  .mini span{font-size:15px}
+  .land .call .nums{font-size:clamp(48px, 8vh, 96px)}
+  .land .lhead .serveinfo,.land .lhead .s-info{font-size:clamp(20px, 3vh, 30px)}
+  .land .kitchen .sc{font-size:clamp(64px, 12vh, 140px)}
+  .land .kitchen .tn{font-size:clamp(22px, 3vh, 32px)}
+  .land .s-score{font-size:min(34vh,340px)}
+  .land .minis{width:26%;padding:12px}
+  .land .bottombar button{padding:16px 6px}
+}
 </style>
 </head>
 <body>
@@ -584,13 +619,18 @@ function renderPregame() {
     <div class="sub">${cfg.type === 'doubles' ? '雙打' : '單打'} · ${cfg.scoring === 'sideout' ? '傳統制' : 'Rally 制'} · ${cfg.target} 分${cfg.winBy === 2 ? '（領先 2 分）' : ''} · ${['', '一局決勝', '', '三戰兩勝', '', '五戰三勝'][cfg.bestOf]}</div>
     ${wins}
     <h2>誰先發球</h2>
-    ${seg('pre', 'servingTeam', [[0, tn(0)], [1, tn(1)]], p.servingTeam)}
+    <div class="pick">
+      <button data-act="pre" data-key="servingTeam" data-val="0" id="pk0" class="${p.servingTeam === 0 && !ui.rolling ? 'on' : ''}" style="color:var(--a)">${tn(0)}</button>
+      <button data-act="pre" data-key="servingTeam" data-val="1" id="pk1" class="${p.servingTeam === 1 && !ui.rolling ? 'on' : ''}" style="color:var(--b)">${tn(1)}</button>
+      <button data-act="prerandom" class="rnd ${ui.preRandom && !ui.rolling ? 'on' : ''}">🎲 隨機決定</button>
+    </div>
+    <div class="result">${ui.rolling ? '🎲 抽籤中…' : `${ui.preRandom ? '🎲 隨機結果：' : '先發球：'}<span style="color:${TC(p.servingTeam)}">${tn(p.servingTeam)}</span>`}</div>
     ${dbl ? `<h2>開局站在右區的選手（決定站位與發球順序）</h2>
       ${[0, 1].map(t => `<label class="f">${chip(t)}${tn(t)}</label>${seg('pre', 'starter', [[0, pn(t, 0)], [1, pn(t, 1)]], p.starters[t], `data-team="${t}"`)}`).join('')}
       <div class="note">先發球隊由右區選手先發。偶數分時，開局站右區的選手會在右區；奇數分時在左區。</div>` : ''}
     <h2>畫面上方（橫放時為左側）的隊伍</h2>
     ${seg('pre', 'topTeam', [[0, tn(0)], [1, tn(1)]], p.topTeam)}
-    <button class="btn primary" data-act="start-game">開始第 ${n} 局</button>
+    <button class="btn primary" data-act="start-game" ${ui.rolling ? "disabled" : ""}>開始第 ${n} 局</button>
     ${n === 1 ? `<button class="btn" data-act="back-setup">← 返回修改賽制</button>` : `<button class="btn" data-act="undo">↶ 復原（回到上一局結束前）</button><button class="btn danger" data-act="ask-endmatch">結束整場比賽</button>`}
   </div>`;
 }
@@ -793,7 +833,7 @@ function render(keepOverlay) {
   if (newScreen) { ui.sheet = null; if (lastScreen !== null) armGuard(); lastScreen = sk; }
   app.classList.toggle('playing', playing);
   app.classList.toggle('land', playing && isLand());
-  app.classList.toggle('wide', playing && isLand());
+  app.classList.toggle('wide', playing && (isLand() || window.innerWidth >= 700));
   if (!st) app.innerHTML = nav.screen === 'simple' ? renderSimpleSetup() : nav.screen === 'pro' ? renderSetup() : renderHome();
   else if (st.phase === 'pregame') app.innerHTML = renderPregame();
   else if (st.phase === 'matchEnd') app.innerHTML = renderMatchEnd();
@@ -830,6 +870,20 @@ function reportBody() {
   }
   return L.join('\n');
 }
+/* animated coin-flip between the #pk0/#pk1 buttons, then apply(pick) */
+function rollDice(apply) {
+  if (ui.rolling) return;
+  ui.rolling = true; render();
+  const pick = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
+  let i = 0; const steps = 9 + pick;              // land on `pick`
+  const tick = () => {
+    const a = document.getElementById('pk0'), b = document.getElementById('pk1');
+    if (a && b) { a.classList.toggle('on', i % 2 === 0); b.classList.toggle('on', i % 2 === 1); }
+    if (++i < steps) setTimeout(tick, 60 + i * 12);
+    else { ui.rolling = false; apply(pick); save(); render(); }
+  };
+  tick();
+}
 const actions = {
   rkind(d) { ui.report.kind = d.val; renderOverlay(); },
   rattach() { ui.report.attach = !ui.report.attach; renderOverlay(); },
@@ -865,19 +919,8 @@ const actions = {
   stype(d) { nav.type = d.val; save(); render(); },
   starget(d) { nav.target = d.val === 'custom' ? 7 : +d.val; save(); render(); },
   sfirst(d) { if (ui.rolling) return; nav.first = +d.val; nav.random = false; save(); render(); },
-  srandom() {
-    if (ui.rolling) return;
-    ui.rolling = true; render();
-    const pick = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
-    let i = 0; const steps = 9 + pick;            // land on `pick`
-    const tick = () => {
-      const a = document.getElementById('pk0'), b = document.getElementById('pk1');
-      if (a && b) { a.classList.toggle('on', i % 2 === 0); b.classList.toggle('on', i % 2 === 1); }
-      if (++i < steps) setTimeout(tick, 60 + i * 12);
-      else { ui.rolling = false; nav.first = pick; nav.random = true; save(); render(); }
-    };
-    tick();
-  },
+  srandom() { rollDice(pick => { nav.first = pick; nav.random = true; }); },
+  prerandom() { rollDice(pick => { if (st && st.phase === 'pregame') { st.pre.servingTeam = pick; ui.preRandom = true; } }); },
   sstart() {
     if (nav.first === null) return;
     const teams = nav.type === 'singles' ? SIMPLE_TEAMS.map(t => ({ name: t.name, players: [t.name] })) : SIMPLE_TEAMS;
@@ -895,10 +938,12 @@ const actions = {
   'ask-home'() { ask('結束這局並回到首頁？', () => { st = null; history = []; nav.screen = 'home'; save(); }); },
   'back-setup'() { draft = PB.clone(st.config); st = null; history = []; nav.screen = 'pro'; save(); render(); },
   pre(d) {
+    if (ui.rolling) return;
+    if (d.key === 'servingTeam') ui.preRandom = false;
     if (d.key === 'starter') st.pre.starters[+d.team] = +d.val; else st.pre[d.key] = +d.val;
     save(); render();
   },
-  'start-game'() { ui.sheet = null; act(s => PB.startGame(s)); },
+  'start-game'() { if (ui.rolling) return; ui.sheet = null; ui.preRandom = false; act(s => PB.startGame(s)); },
   rally(d) { const t = +d.team; act(s => PB.rally(s, t)); flash(t); },
   undo() { ui.sheet = null; undo(); },
   sheet(d) { ui.sheet = d.val; renderOverlay(); },
