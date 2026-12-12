@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>匹克球計分板</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#141d30; --panel2:#1b2640; --line:#2a3754; --text:#e9eef8; --muted:#8e9bb5;
+  --a:#19c2a6; --b:#ff8a3d; --court:#1d5aa3; --kitchen:#2b74c9; --outer:#2f7d4f; --gold:#ffd54a; --danger:#ff5d6c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;}
+body{touch-action:manipulation;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+#app{min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.scroll{padding:16px 16px 28px;overflow:auto}
+h1{font-size:22px;margin:6px 0 4px}
+h2{font-size:15px;color:var(--muted);font-weight:600;margin:18px 0 8px;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:13px;line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+.seg{display:flex;background:var(--panel2);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;padding:10px 6px;border-radius:9px;font-size:15px;color:var(--muted);font-weight:600}
+.seg button.on{background:#e9eef8;color:#0b1220}
+.row{display:flex;gap:10px;align-items:center}
+.row > *{flex:1}
+label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=number]{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  border-radius:10px;padding:11px 12px;font-size:16px}
+.btn{display:block;width:100%;padding:15px;border-radius:13px;font-size:17px;font-weight:700;background:var(--panel2);border:1px solid var(--line);margin-top:10px}
+.btn.primary{background:var(--gold);color:#1a1400;border:0}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:10px;font-size:14px;font-weight:600;margin-top:0}
+.dotA{color:var(--a)} .dotB{color:var(--b)}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+.switch{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--a)} .switch.on::after{left:23px}
+
+/* ---- play screen ---- */
+.play{height:100dvh;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:2px 2px 6px}
+.topbar .grow{flex:1}
+.games{font-weight:700;color:var(--text);font-size:14px}
+.call{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 8px 8px}
+.call .nums{font-size:46px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;line-height:1.1}
+.call .nums span.sep{color:var(--muted);margin:0 4px;font-weight:400}
+.call .nums span.sn{color:var(--gold)}
+.call .lbl{font-size:11px;color:var(--muted)}
+.serveinfo{text-align:center;font-size:15px;padding:7px 4px 6px;line-height:1.35}
+.court{position:relative;flex:1;min-height:300px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;
+  background:var(--outer);padding:8px;gap:0}
+.half{flex:1;display:flex;flex-direction:column;position:relative;width:100%;text-align:left;padding:0;border-radius:6px;overflow:hidden}
+.half.top{border-bottom:3px solid #fff}
+.half.bot{border-top:3px solid #fff}
+.boxes{flex:1.6;display:flex;background:var(--court)}
+.box{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:2px solid rgba(255,255,255,.85);margin:-1px;font-size:17px;font-weight:700;padding:4px;text-align:center;word-break:break-all}
+.box .side{position:absolute;top:4px;left:6px;font-size:10px;font-weight:600;color:rgba(255,255,255,.6)}
+.box .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.35)}
+.box.srv{background:var(--gold);color:#1a1400}
+.box.srv .side{color:rgba(0,0,0,.5)}
+.box.srv .tag{background:#1a1400;color:var(--gold)}
+.box.rcv{box-shadow:inset 0 0 0 4px #fff;background:rgba(255,255,255,.18)}
+.box.empty{color:rgba(255,255,255,.25);font-weight:400;font-size:13px}
+.kitchen{flex:1;background:var(--kitchen);display:flex;align-items:center;justify-content:space-between;padding:4px 12px;
+  border-left:2px solid rgba(255,255,255,.85);border-right:2px solid rgba(255,255,255,.85)}
+.kitchen .tn{font-size:16px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.kitchen .hint{font-size:11px;color:rgba(255,255,255,.7);font-weight:500}
+.kitchen .sc{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 2px 4px rgba(0,0,0,.35)}
+.teamchip{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.half:active{filter:brightness(1.15)}
+.svgline{position:absolute;inset:0;pointer-events:none}
+.bottombar{display:flex;gap:8px;padding-top:8px}
+.bottombar button{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 4px;font-weight:700;font-size:15px}
+.bottombar button:disabled{opacity:.35}
+.bottombar .undo{flex:1.3;color:var(--gold)}
+
+/* ---- overlay ---- */
+#overlay{position:fixed;inset:0;z-index:20;display:none}
+#overlay.show{display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--panel);border-radius:18px 18px 0 0;
+  max-height:88dvh;overflow:auto;padding:14px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.modal{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);max-width:440px;margin:0 auto;background:var(--panel);
+  border-radius:18px;padding:20px 18px;border:1px solid var(--line);text-align:center}
+.modal .big{font-size:40px;font-weight:900;margin:6px 0;font-variant-numeric:tabular-nums}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.adjrow{display:flex;align-items:center;gap:10px;margin:6px 0}
+.adjrow .nm{flex:1;font-weight:700}
+.adjrow .v{width:44px;text-align:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.adjrow button{width:48px;height:44px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:22px;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.log{font-size:13px;line-height:1.5}
+.log .it{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.log .no{color:var(--muted);width:30px;flex:none}
+.log .res{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#e9eef8;color:#0b1220;padding:10px 16px;border-radius:20px;
+  font-weight:700;font-size:14px;z-index:40;pointer-events:none;transition:opacity .3s}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0}
+table.res{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+table.res td,table.res th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+table.res th{color:var(--muted);font-weight:600;font-size:12px}
+.win{color:var(--gold);font-weight:800}
+.note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}
+/* ---- home & simple mode ---- */
+.back{color:var(--muted);font-size:15px;padding:6px 0;font-weight:600}
+.modecard{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin:12px 0}
+.modecard .t{font-size:22px;font-weight:800;margin-bottom:6px}
+.modecard .d{color:var(--muted);font-size:14px;line-height:1.55}
+.modecard.simple{border-color:var(--gold);background:linear-gradient(160deg,#2a2610,var(--panel) 60%)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick button{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:18px 8px;font-size:19px;font-weight:800;transition:transform .1s}
+.pick button .s{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:4px}
+.pick button.on{border-color:currentColor;background:rgba(255,255,255,.08);transform:scale(1.03)}
+.pick .rnd{grid-column:1/-1;font-size:17px;color:var(--text)}
+.pick .rnd.on{border-color:var(--gold);color:var(--gold)}
+.result{text-align:center;font-size:16px;font-weight:700;min-height:26px;margin-top:10px}
+.btn:disabled{opacity:.35}
+.s-court{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
+.s-half{flex:1;display:flex;flex-direction:column;border-radius:18px;background:var(--panel);border:2px solid var(--line);overflow:hidden;padding:0;min-height:0}
+.s-half.serving{border-color:var(--gold)}
+.s-half:active{filter:brightness(1.25)}
+.s-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.s-name{font-size:18px;font-weight:800}
+.s-score{font-size:min(16vh,130px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.s-hint{font-size:12px;color:var(--muted)}
+.minis{display:flex;gap:6px;padding:8px 10px}
+.mini{flex:1;height:42px;border-radius:10px;background:var(--court);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:16px;position:relative}
+.mini span{font-size:11px;opacity:.65;font-weight:600}
+.mini.srv{background:var(--gold);color:#1a1400}
+.mini.rcv{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 3px #fff}
+.s-info{text-align:center;font-size:16px;font-weight:700;padding:6px 0 8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay"></div>
+<div id="flash"></div>
+<script>
+/* =====================================================================
+   PB ENGINE — pure scoring logic (no DOM). Exposed as window.PB.
+   Rules (USA Pickleball):
+   - Side-out scoring: only serving side scores. Doubles: two servers per
+     side-out, except first service turn of each game (starts "0-0-2").
+   - Doubles positions: when a team's score is even, the player who started
+     the game on the right (that team's first server) is on the right;
+     odd -> on the left. Serving team swaps sides after each point it scores;
+     receiving team never swaps on its own.
+   - Singles: serve from right when server's score is even, left when odd.
+   - Rally scoring (provisional): winner of each rally scores, except the
+     game-winning point may only be scored by the serving side. Doubles:
+     one server per side-out; after side-out the player on the right
+     (by the team's score) serves. Score called with two numbers.
+   ===================================================================== */
+const PB = (() => {
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const DEFAULT_CONFIG = {
+    type: 'doubles',          // 'doubles' | 'singles'
+    scoring: 'sideout',       // 'sideout' | 'rally'
+    target: 11, winBy: 2, bestOf: 1, endChange: true,
+    teams: [{ name: 'A 隊', players: ['A1', 'A2'] }, { name: 'B 隊', players: ['B1', 'B2'] }]
+  };
+  const isDoubles = st => st.config.type === 'doubles';
+  const gamesNeeded = cfg => Math.floor(cfg.bestOf / 2) + 1;
+
+  function createMatch(config) {
+    const cfg = Object.assign(clone(DEFAULT_CONFIG), clone(config || {}));
+    cfg.type = cfg.type === 'singles' ? 'singles' : 'doubles';
+    cfg.scoring = cfg.scoring === 'rally' ? 'rally' : 'sideout';
+    cfg.target = Math.max(1, Math.min(99, parseInt(cfg.target, 10) || 11));
+    cfg.winBy = +cfg.winBy === 1 ? 1 : 2;
+    cfg.bestOf = [1, 3, 5].includes(+cfg.bestOf) ? +cfg.bestOf : 1;
+    cfg.endChange = cfg.endChange !== false;
+    return {
+      v: 1, config: cfg, phase: 'pregame', games: [], wins: [0, 0], g: null, matchWinner: null,
+      pre: { servingTeam: 0, starters: [0, 0], topTeam: 1 }
+    };
+  }
+
+  /* index (0/1) of the player standing in the RIGHT court for team t */
+  function rightPlayer(st, t) {
+    if (!isDoubles(st)) return 0;
+    const g = st.g;
+    return g.score[t] % 2 === 0 ? g.starters[t] : 1 - g.starters[t];
+  }
+  function playerAt(st, t, side) {
+    if (!isDoubles(st)) return 0;
+    const r = rightPlayer(st, t);
+    return side === 'R' ? r : 1 - r;
+  }
+  function sideOf(st, t, p) { return rightPlayer(st, t) === p ? 'R' : 'L'; }
+  function serverSide(st) {
+    const g = st.g;
+    if (isDoubles(st)) return sideOf(st, g.servingTeam, g.serverPlayer);
+    return g.score[g.servingTeam] % 2 === 0 ? 'R' : 'L';
+  }
+  /* receiver stands diagonally = same-named court (R<->R, L<->L) */
+  function receiver(st) { return playerAt(st, 1 - st.g.servingTeam, serverSide(st)); }
+  function showServerNum(st) { return isDoubles(st) && st.config.scoring === 'sideout'; }
+  function scoreCall(st) {
+    const g = st.g, s = g.servingTeam;
+    const a = [g.score[s], g.score[1 - s]];
+    if (showServerNum(st)) a.push(g.serverNum);
+    return a.join('-');
+  }
+  function wouldWin(cfg, score, t) { return score[t] >= cfg.target && score[t] - score[1 - t] >= cfg.winBy; }
+  function isDeciding(st) { const n = gamesNeeded(st.config) - 1; return st.wins[0] === n && st.wins[1] === n; }
+  function endChangeMark(st) { return Math.ceil(st.config.target / 2); }
+  function endChangeApplies(st) { return st.config.endChange && isDeciding(st); }   // 5.B.3/5.B.4: single-game match or deciding game only
+  function timeoutsAllowed(st) { return st.config.target >= 21 ? 3 : 2; }
+  function playerName(st, t, p) {
+    const tm = st.config.teams[t];
+    if (!isDoubles(st)) return tm.players[0] || tm.name;
+    return tm.players[p] || (tm.name + (p + 1));
+  }
+  function teamName(st, t) {
+    const tm = st.config.teams[t];
+    return isDoubles(st) ? tm.name : (tm.players[0] || tm.name);
+  }
+
+  function startGame(st, opts) {
+    if (st.phase !== 'pregame') throw new Error('startGame: not in pregame');
+    const o = Object.assign({}, st.pre, opts || {});
+    const s = o.servingTeam === 1 ? 1 : 0;
+    const starters = [o.starters[0] ? 1 : 0, o.starters[1] ? 1 : 0];
+    st.g = {
+      n: st.games.length + 1, score: [0, 0], servingTeam: s, firstServingTeam: s, starters,
+      topTeam: o.topTeam ? 1 : 0, serverNum: 1, serverPlayer: 0, log: [], timeouts: [0, 0],
+      endChanged: false, endChangePrompt: false, pendingWinner: null, ignoreWin: false, rallies: 0
+    };
+    st.g.serverPlayer = isDoubles(st) ? starters[s] : 0;          // starts in right court (score 0)
+    st.g.serverNum = showServerNum(st) ? 2 : 1;                   // first-server exception: 0-0-2
+    st.phase = 'playing';
+    return st;
+  }
+
+  function sideOut(st, t) {
+    const g = st.g;
+    g.servingTeam = t; g.serverNum = 1; g.serverPlayer = rightPlayer(st, t);
+  }
+
+  function pushLog(st, entry) { const g = st.g; g.log.push(Object.assign({ i: g.log.length + 1, score: g.score.slice(), after: scoreCall(st) }, entry)); }
+
+  function afterChange(st) {
+    const g = st.g;
+    for (const t of [0, 1]) {
+      if (!g.ignoreWin && wouldWin(st.config, g.score, t)) {
+        g.pendingWinner = t; g.endChangePrompt = false; st.phase = 'gameEnd'; return;
+      }
+    }
+    if (!g.endChanged && endChangeApplies(st) && Math.max(g.score[0], g.score[1]) >= endChangeMark(st)) {
+      g.endChanged = true; g.endChangePrompt = true;
+    }
+  }
+
+  /* w = team index that WON the rally */
+  function rally(st, w) {
+    if (st.phase !== 'playing') throw new Error('rally: not playing');
+    w = w === 1 ? 1 : 0;
+    const g = st.g, cfg = st.config, s = g.servingTeam, r = 1 - s;
+    const before = scoreCall(st), server = playerName(st, s, g.serverPlayer);
+    let result;
+    if (w === s) {
+      g.score[s]++; result = 'point';                       // server keeps serving; sides swap via parity
+    } else if (cfg.scoring === 'rally') {
+      const tmp = g.score.slice(); tmp[r]++;
+      if (wouldWin(cfg, tmp, r)) result = 'sideout-nopoint';  // game point only on serve
+      else { g.score[r]++; result = 'sideout-point'; }
+      sideOut(st, r);
+    } else if (isDoubles(st) && g.serverNum === 1) {
+      g.serverNum = 2; g.serverPlayer = 1 - g.serverPlayer; result = 'second';
+    } else {
+      sideOut(st, r); result = 'sideout';
+    }
+    g.rallies++;
+    pushLog(st, { type: 'rally', before, server, servingTeam: s, winner: w, result });
+    afterChange(st);
+    return result;
+  }
+
+  function confirmGameEnd(st) {
+    const g = st.g; if (!g || g.pendingWinner === null) return st;
+    const w = g.pendingWinner;
+    g.winner = w; st.wins[w]++;
+    st.games.push({ n: g.n, score: g.score.slice(), winner: w, firstServingTeam: g.firstServingTeam, log: g.log, timeouts: g.timeouts.slice() });
+    if (st.wins[w] >= gamesNeeded(st.config)) { st.phase = 'matchEnd'; st.matchWinner = w; }
+    else {
+      st.phase = 'pregame';
+      // Next game default: other team serves first, teams switch ends. (Editable in pregame.)
+      st.pre = { servingTeam: 1 - g.firstServingTeam, starters: g.starters.slice(), topTeam: 1 - g.topTeam };
+    }
+    st.g = null;
+    return st;
+  }
+  function continueGame(st) {          // ignore the win condition and keep playing this game
+    if (st.phase !== 'gameEnd') return st;
+    st.g.ignoreWin = true; st.g.pendingWinner = null; st.phase = 'playing'; return st;
+  }
+  function endGameManual(st, w) {
+    if (!st.g) return st;
+    st.g.pendingWinner = w === 1 ? 1 : 0; st.phase = 'gameEnd';
+    pushLog(st, { type: 'manual', text: '手動結束本局' });
+    return confirmGameEnd(st);
+  }
+  function endMatch(st) {
+    if (st.g && st.phase !== 'pregame') {
+      st.games.push({ n: st.g.n, score: st.g.score.slice(), winner: null, unfinished: true, firstServingTeam: st.g.firstServingTeam, log: st.g.log, timeouts: st.g.timeouts.slice() });
+    }
+    st.g = null; st.phase = 'matchEnd';
+    st.matchWinner = st.wins[0] === st.wins[1] ? null : (st.wins[0] > st.wins[1] ? 0 : 1);
+    return st;
+  }
+  function adjustScore(st, t, d) {
+    const g = st.g; if (!g) return st;
+    const nv = Math.max(0, g.score[t] + d); if (nv === g.score[t]) return st;
+    g.score[t] = nv;
+    if (g.ignoreWin && !wouldWin(st.config, g.score, 0) && !wouldWin(st.config, g.score, 1)) g.ignoreWin = false;
+    pushLog(st, { type: 'manual', text: `${teamName(st, t)} 分數 ${d > 0 ? '+1' : '−1'}` });
+    if (st.phase === 'gameEnd' && !wouldWin(st.config, g.score, g.pendingWinner)) { st.phase = 'playing'; g.pendingWinner = null; }
+    if (st.phase === 'playing') afterChange(st);
+    return st;
+  }
+  function forceSideOut(st) {
+    const g = st.g; if (!g) return st;
+    sideOut(st, 1 - g.servingTeam);
+    pushLog(st, { type: 'manual', text: '手動換發球權' });
+    return st;
+  }
+  function swapServerPlayer(st) {
+    const g = st.g; if (!g || !isDoubles(st)) return st;
+    g.serverPlayer = 1 - g.serverPlayer;
+    pushLog(st, { type: 'manual', text: '手動交換發球員' });
+    return st;
+  }
+  function toggleServerNum(st) {
+    const g = st.g; if (!g || !showServerNum(st)) return st;
+    g.serverNum = g.serverNum === 1 ? 2 : 1;
+    pushLog(st, { type: 'manual', text: `發球編號改為 ${g.serverNum}` });
+    return st;
+  }
+  function swapPositions(st, t) {        // correct who started on the right (left/right swap)
+    const g = st.g; if (!g || !isDoubles(st)) return st;
+    g.starters[t] = 1 - g.starters[t];
+    pushLog(st, { type: 'manual', text: `${teamName(st, t)} 左右站位交換` });
+    return st;
+  }
+  function swapEnds(st) { if (st.g) { st.g.topTeam = 1 - st.g.topTeam; pushLog(st, { type: 'manual', text: '換場（畫面上下對調）' }); } return st; }
+  function ackEndChange(st, doSwap) { const g = st.g; if (!g) return st; g.endChangePrompt = false; if (doSwap) g.topTeam = 1 - g.topTeam; return st; }
+  function useTimeout(st, t) {
+    const g = st.g; if (!g) return st;
+    if (g.timeouts[t] >= timeoutsAllowed(st)) return st;
+    g.timeouts[t]++;
+    pushLog(st, { type: 'manual', text: `${teamName(st, t)} 暫停 (${g.timeouts[t]}/${timeoutsAllowed(st)})` });
+    return st;
+  }
+
+  return {
+    DEFAULT_CONFIG, clone, createMatch, startGame, rally, confirmGameEnd, continueGame, endGameManual, endMatch,
+    adjustScore, forceSideOut, swapServerPlayer, toggleServerNum, swapPositions, swapEnds, ackEndChange, useTimeout,
+    rightPlayer, playerAt, sideOf, serverSide, receiver, scoreCall, showServerNum, wouldWin, gamesNeeded,
+    isDeciding, endChangeMark, endChangeApplies, timeoutsAllowed, playerName, teamName, isDoubles
+  };
+})();
+window.PB = PB;
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+const KEY = 'pb-scorer-v1';
+let st = null, history = [], draft = PB.clone(PB.DEFAULT_CONFIG);
+const ui = { sheet: null, confirm: null, rolling: false };
+let nav = { screen: 'home', type: 'doubles', target: 11, first: null, random: false };   // home | simple | pro
+const SIMPLE_TEAMS = [{ name: '綠隊', players: ['綠1', '綠2'] }, { name: '橘隊', players: ['橘1', '橘2'] }];
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ st, history: history.slice(-300), draft, nav })); } catch (e) { } }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d) { st = d.st || null; history = d.history || []; if (d.draft) draft = d.draft; if (d.nav) nav = Object.assign(nav, d.nav); }
+  } catch (e) { }
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TC = t => t === 0 ? 'var(--a)' : 'var(--b)';
+const chip = t => `<span class="teamchip" style="background:${TC(t)}"></span>`;
+const tn = t => esc(PB.teamName(st, t));
+const pn = (t, p) => esc(PB.playerName(st, t, p));
+
+function act(fn) {
+  history.push(JSON.stringify(st));
+  if (history.length > 400) history.shift();
+  fn(st); save(); render();
+}
+function undo() {
+  if (!history.length) return;
+  st = JSON.parse(history.pop()); save(); render(); toast('已復原');
+}
+let toastTimer;
+function toast(t) {
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = t; el.style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, 1300);
+}
+function flash(t) {
+  const f = document.getElementById('flash'); f.style.background = TC(t);
+  if (f.animate) f.animate([{ opacity: .35 }, { opacity: 0 }], { duration: 350 });
+  try { navigator.vibrate && navigator.vibrate(15); } catch (e) { }
+}
+const seg = (act, key, opts, cur, extra = '') =>
+  `<div class="seg">${opts.map(([v, l]) => `<button data-act="${act}" data-key="${key}" data-val="${v}" ${extra} class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+
+/* ---------- home ---------- */
+function renderHome() {
+  return `<div class="scroll">
+    <h1 style="margin-top:14px">🏓 匹克球計分板</h1>
+    <div class="sub">選擇模式開始</div>
+    <button class="modecard simple" data-act="go" data-val="simple">
+      <div class="t">⚡ 簡單模式</div>
+      <div class="d">只要設定打到幾分、誰先發球（可隨機）。<br>比賽中點「贏球那一方」就計分，發球位置自動提示。</div>
+    </button>
+    <button class="modecard" data-act="go" data-val="pro">
+      <div class="t">⚙️ 專業模式</div>
+      <div class="d">單打／雙打、傳統或 Rally 計分、多局制、選手名稱、站位顯示、暫停、換場與各種手動修正。</div>
+    </button>
+  </div>`;
+}
+
+/* ---------- simple setup ---------- */
+function renderSimpleSetup() {
+  const custom = ![11, 15, 21].includes(+nav.target);
+  const f = nav.first;
+  const res = ui.rolling ? '🎲 抽籤中…' : f === null ? '請選擇先發球的一方' :
+    `${nav.random ? '🎲 隨機結果：' : '先發球：'}<span style="color:${TC(f)}">${SIMPLE_TEAMS[f].name}</span>`;
+  return `<div class="scroll">
+    <button class="back" data-act="go" data-val="home">← 首頁</button>
+    <h1>⚡ 簡單模式</h1>
+    <h2>單打或雙打</h2>
+    ${seg('stype', 'type', [['doubles', '雙打'], ['singles', '單打']], nav.type)}
+    <h2>打到幾分</h2>
+    ${seg('starget', 'target', [[11, '11 分'], [15, '15 分'], [21, '21 分'], ['custom', '自訂']], custom ? 'custom' : nav.target)}
+    ${custom ? `<input type="number" inputmode="numeric" min="1" max="99" data-snum="1" value="${esc(nav.target)}" style="margin-top:8px">` : ''}
+    <h2>哪一方先發球</h2>
+    <div class="pick">
+      <button data-act="sfirst" data-val="0" class="${f === 0 && !ui.rolling ? 'on' : ''}" style="color:var(--a)" id="pk0">綠隊<span class="s">畫面上方</span></button>
+      <button data-act="sfirst" data-val="1" class="${f === 1 && !ui.rolling ? 'on' : ''}" style="color:var(--b)" id="pk1">橘隊<span class="s">畫面下方</span></button>
+      <button data-act="srandom" class="rnd ${nav.random && !ui.rolling ? 'on' : ''}">🎲 隨機決定</button>
+    </div>
+    <div class="result">${res}</div>
+    <button class="btn primary" data-act="sstart" ${f === null || ui.rolling ? 'disabled' : ''}>開始比賽</button>
+    <div class="note">${nav.type === 'doubles' ? '雙打・傳統發球得分制・需領先 2 分。開局為 0-0-2（先發球方只有一位發球員）。' : '單打・傳統發球得分制・需領先 2 分。發球方分數偶數從右區發、奇數從左區發。'}</div>
+  </div>`;
+}
+
+/* ---------- simple play ---------- */
+function renderSimplePlay() {
+  const g = st.g, s = g.servingTeam, r = 1 - s, ss = PB.serverSide(st);
+  const nums = PB.scoreCall(st).split('-');
+  const callHtml = nums.map((x, i) => `<span class="${i === 2 ? 'sn' : ''}">${x}</span>`).join('<span class="sep">-</span>');
+  const half = (t, pos) => {
+    const order = pos === 'top' ? ['R', 'L'] : ['L', 'R'];
+    const minis = `<div class="minis">${order.map(side => {
+      const srv = t === s && side === ss, rcv = t === r && side === ss;
+      return `<div class="mini ${srv ? 'srv' : rcv ? 'rcv' : ''}">${srv ? '🎾 發球' : rcv ? '接發' : ''}<span>${side === 'R' ? '右區' : '左區'}</span></div>`;
+    }).join('')}</div>`;
+    const main = `<div class="s-main"><div class="s-name" style="color:${TC(t)}">${tn(t)}${t === s ? ' 🎾' : ''}</div><div class="s-score" style="color:${TC(t)}">${g.score[t]}</div><div class="s-hint">${tn(t)}贏球 → 點這裡</div></div>`;
+    return `<button class="s-half ${t === s ? 'serving' : ''}" data-act="rally" data-team="${t}" aria-label="${tn(t)} 贏這球">${pos === 'top' ? minis + main : main + minis}</button>`;
+  };
+  return `<div class="play">
+    <div class="call"><div class="nums">${callHtml}</div><div class="lbl">發球方 - 接發方${PB.showServerNum(st) ? ' - 第幾位發球' : ''}（${PB.isDoubles(st) ? '雙打' : '單打'}・打到 ${st.config.target} 分）</div></div>
+    <div class="s-info">🎾 <span style="color:${TC(s)}">${tn(s)}</span> ${ss === 'R' ? '右區' : '左區'}發球${PB.showServerNum(st) ? `・第 ${g.serverNum} 位` : ''}</div>
+    <div class="s-court">${half(g.topTeam, 'top')}${half(1 - g.topTeam, 'bot')}</div>
+    <div class="bottombar">
+      <button class="undo" data-act="undo" ${history.length ? '' : 'disabled'}>↶ 復原</button>
+      <button data-act="sheet" data-val="smenu">⋯ 選單</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- setup ---------- */
+function renderSetup() {
+  const d = draft, dbl = d.type === 'doubles';
+  const tgtOpts = [[11, '11'], [15, '15'], [21, '21']];
+  const custom = ![11, 15, 21].includes(+d.target);
+  return `<div class="scroll">
+    <button class="back" data-act="go" data-val="home">← 首頁</button>
+    <h1>⚙️ 專業模式</h1>
+    <div class="sub">記錄比分與發球員，自動判斷發球順序、站位與換發。</div>
+    <h2>賽制</h2>
+    ${seg('draft', 'type', [['doubles', '雙打'], ['singles', '單打']], d.type)}
+    <div style="height:8px"></div>
+    ${seg('draft', 'scoring', [['sideout', '傳統發球得分制'], ['rally', '每球得分制 (Rally)']], d.scoring)}
+    <label class="f">每局分數（先達到者勝）</label>
+    <div class="row">${seg('draft', 'target', tgtOpts.concat([['custom', '自訂']]), custom ? 'custom' : d.target)}</div>
+    ${custom ? `<input type="number" inputmode="numeric" min="1" max="99" data-num="target" value="${esc(d.target)}" style="margin-top:8px">` : ''}
+    <label class="f">領先幾分才能獲勝</label>
+    ${seg('draft', 'winBy', [[2, '需領先 2 分'], [1, '領先 1 分即可']], d.winBy)}
+    <label class="f">局數</label>
+    ${seg('draft', 'bestOf', [[1, '一局決勝'], [3, '三戰兩勝'], [5, '五戰三勝']], d.bestOf)}
+    <div class="card toggle"><div><div style="font-weight:700">換場提醒</div><div class="sub">一局制或決勝局中，任一方達半數分數（6/8/11）時提醒交換場地</div></div>
+      <button class="switch ${d.endChange ? 'on' : ''}" data-act="draft" data-key="endChange" data-val="${d.endChange ? 0 : 1}" aria-label="換場提醒"></button></div>
+    <h2>隊伍與選手</h2>
+    ${[0, 1].map(t => `<div class="card">
+      ${dbl ? `<label class="f" style="margin-top:0">${chip(t)}隊名</label><input type="text" data-name="${t}" data-field="name" value="${esc(d.teams[t].name)}">` : ''}
+      <div class="row">
+        <div><label class="f">${dbl ? '' : chip(t)}${dbl ? '選手 1' : (t === 0 ? '選手 A' : '選手 B')}</label><input type="text" data-name="${t}" data-field="p0" value="${esc(d.teams[t].players[0])}"></div>
+        ${dbl ? `<div><label class="f">選手 2</label><input type="text" data-name="${t}" data-field="p1" value="${esc(d.teams[t].players[1])}"></div>` : ''}
+      </div></div>`).join('')}
+    <button class="btn primary" data-act="start-match">下一步：選擇發球與站位</button>
+    <div class="note">規則依據 USA Pickleball 官方規則。傳統制：只有發球方能得分，雙打每局第一個發球輪只有一位發球員（0-0-2）。Rally 制：每球都得分，但決勝分只能由發球方取得。</div>
+  </div>`;
+}
+
+/* ---------- pregame ---------- */
+function renderPregame() {
+  const p = st.pre, cfg = st.config, dbl = PB.isDoubles(st), n = st.games.length + 1;
+  const wins = cfg.bestOf > 1 ? `<div class="card" style="text-align:center"><div class="sub">目前局數</div><div style="font-size:28px;font-weight:900">${chip(0)}${tn(0)} ${st.wins[0]} : ${st.wins[1]} ${tn(1)}${chip(1)}</div>
+    <div class="sub">${st.games.map(g => `第${g.n}局 ${g.score[0]}:${g.score[1]}`).join('　')}</div></div>` : '';
+  return `<div class="scroll">
+    <h1>第 ${n} 局 準備</h1>
+    <div class="sub">${cfg.type === 'doubles' ? '雙打' : '單打'} · ${cfg.scoring === 'sideout' ? '傳統制' : 'Rally 制'} · ${cfg.target} 分${cfg.winBy === 2 ? '（領先 2 分）' : ''} · ${['', '一局決勝', '', '三戰兩勝', '', '五戰三勝'][cfg.bestOf]}</div>
+    ${wins}
+    <h2>誰先發球</h2>
+    ${seg('pre', 'servingTeam', [[0, tn(0)], [1, tn(1)]], p.servingTeam)}
+    ${dbl ? `<h2>開局站在右區的選手（決定站位與發球順序）</h2>
+      ${[0, 1].map(t => `<label class="f">${chip(t)}${tn(t)}</label>${seg('pre', 'starter', [[0, pn(t, 0)], [1, pn(t, 1)]], p.starters[t], `data-team="${t}"`)}`).join('')}
+      <div class="note">先發球隊由右區選手先發。偶數分時，開局站右區的選手會在右區；奇數分時在左區。</div>` : ''}
+    <h2>畫面上方的隊伍（對應實際場地方向）</h2>
+    ${seg('pre', 'topTeam', [[0, tn(0)], [1, tn(1)]], p.topTeam)}
+    <button class="btn primary" data-act="start-game">開始第 ${n} 局</button>
+    ${n === 1 ? `<button class="btn" data-act="back-setup">← 返回修改賽制</button>` : `<button class="btn" data-act="undo">↶ 復原（回到上一局結束前）</button><button class="btn danger" data-act="ask-endmatch">結束整場比賽</button>`}
+  </div>`;
+}
+
+/* ---------- play ---------- */
+function renderPlay() {
+  const g = st.g, cfg = st.config, s = g.servingTeam, r = 1 - s, dbl = PB.isDoubles(st);
+  const ss = PB.serverSide(st), rec = PB.receiver(st);
+  const nums = PB.scoreCall(st).split('-');
+  const callHtml = nums.map((x, i) => `<span class="${i === 2 ? 'sn' : ''}">${x}</span>`).join('<span class="sep">-</span>');
+  const callLbl = PB.showServerNum(st) ? '發球方分數 - 接發方分數 - 發球員(1/2)' : '發球方分數 - 接發方分數';
+  const sideTxt = x => x === 'R' ? '右區' : '左區';
+  const half = (t, pos) => {
+    const order = pos === 'top' ? ['R', 'L'] : ['L', 'R'];   // top team faces down: their right = screen left
+    const boxes = order.map(side => {
+      let p = null;
+      if (dbl) p = PB.playerAt(st, t, side);
+      else p = side === ss ? 0 : null;                       // singles: both line up on server-score side
+      const isSrv = p !== null && t === s && p === g.serverPlayer && side === ss;
+      const isRcv = p !== null && t === r && p === rec && side === ss;
+      const cls = p === null ? 'empty' : isSrv ? 'srv' : isRcv ? 'rcv' : '';
+      const tag = isSrv ? `<span class="tag">🎾 發球${PB.showServerNum(st) ? ' ' + g.serverNum : ''}</span>` : isRcv ? '<span class="tag">接發</span>' : '';
+      return `<div class="box ${cls}"><span class="side">${sideTxt(side)}</span>${p === null ? '—' : pn(t, p)}${tag}</div>`;
+    }).join('');
+    const kit = `<div class="kitchen"><div><div class="tn">${chip(t)}${tn(t)}${t === s ? ' 🎾' : ''}</div><div class="hint">點此＝${tn(t)}贏這球${g.timeouts[t] ? ` · 暫停 ${g.timeouts[t]}/${PB.timeoutsAllowed(st)}` : ''}</div></div><div class="sc" style="color:${TC(t)}">${g.score[t]}</div></div>`;
+    return `<button class="half ${pos}" data-act="rally" data-team="${t}" aria-label="${tn(t)} 贏這球">${pos === 'top' ? `<div class="boxes">${boxes}</div>${kit}` : `${kit}<div class="boxes">${boxes}</div>`}</button>`;
+  };
+  const games = cfg.bestOf > 1 ? `<span class="games">${chip(0)}${st.wins[0]} : ${st.wins[1]}${chip(1).replace('margin-right:6px', 'margin-left:6px')}</span>` : '';
+  return `<div class="play">
+    <div class="topbar"><span>第 ${g.n} 局 · ${cfg.target} 分${cfg.scoring === 'rally' ? ' · Rally' : ''}</span><span class="grow"></span>${games}</div>
+    <div class="call"><div class="nums">${callHtml}</div><div class="lbl">${callLbl}</div></div>
+    <div class="serveinfo">🎾 <b style="color:${TC(s)}">${pn(s, g.serverPlayer)}</b> 從${sideTxt(ss)}發球 → <b style="color:${TC(r)}">${pn(r, rec)}</b> 接發</div>
+    <div class="court" id="court">${half(g.topTeam, 'top')}${half(1 - g.topTeam, 'bot')}<svg class="svgline" id="svgline"></svg></div>
+    <div class="bottombar">
+      <button class="undo" data-act="undo" ${history.length ? '' : 'disabled'}>↶ 復原</button>
+      <button data-act="sheet" data-val="log">紀錄</button>
+      <button data-act="sheet" data-val="menu">⋯ 更多</button>
+    </div>
+  </div>`;
+}
+function drawServeLine() {
+  const court = document.getElementById('court'), svg = document.getElementById('svgline');
+  if (!court || !svg) return;
+  const a = court.querySelector('.box.srv'), b = court.querySelector('.box.rcv');
+  if (!a || !b) { svg.innerHTML = ''; return; }
+  const c = court.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+  const x1 = ra.left + ra.width / 2 - c.left, y1 = ra.top + ra.height / 2 - c.top;
+  const down = rb.top > ra.top;
+  const x2 = rb.left + rb.width / 2 - c.left, y2 = (down ? rb.top + 10 : rb.bottom - 10) - c.top;
+  svg.setAttribute('viewBox', `0 0 ${c.width} ${c.height}`);
+  svg.innerHTML = `<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffd54a"/></marker></defs>
+    <line x1="${x1}" y1="${y1 + (down ? 34 : -34)}" x2="${x2}" y2="${y2}" stroke="#ffd54a" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#ar)" opacity=".9"/>`;
+}
+
+/* ---------- match end ---------- */
+function renderMatchEnd() {
+  const w = st.matchWinner;
+  const rows = st.games.map(g => `<tr><td>第 ${g.n} 局${g.unfinished ? '（未完）' : ''}</td><td class="${g.winner === 0 ? 'win' : ''}">${g.score[0]}</td><td class="${g.winner === 1 ? 'win' : ''}">${g.score[1]}</td></tr>`).join('');
+  return `<div class="scroll">
+    <h1>🏆 比賽結束</h1>
+    <div class="card" style="text-align:center">
+      <div class="sub">${w === null ? '未分勝負' : '勝方'}</div>
+      <div style="font-size:30px;font-weight:900;color:${w === null ? 'var(--text)' : TC(w)}">${w === null ? '—' : tn(w)}</div>
+      <div style="font-size:22px;font-weight:800;margin-top:4px">${st.wins[0]} : ${st.wins[1]}</div>
+      <table class="res"><tr><th></th><th>${chip(0)}${tn(0)}</th><th>${chip(1)}${tn(1)}</th></tr>${rows}</table>
+    </div>
+    <button class="btn primary" data-act="rematch">再來一場（相同設定）</button>
+    <button class="btn" data-act="copy">複製比賽結果</button>
+    <button class="btn" data-act="newmatch">新比賽（修改設定）</button>
+    <button class="btn" data-act="gohome">回首頁</button>
+    <button class="btn" data-act="undo" ${history.length ? '' : 'disabled'}>↶ 復原</button>
+  </div>`;
+}
+
+/* ---------- overlay ---------- */
+function renderOverlay() {
+  const ov = document.getElementById('overlay');
+  let html = '';
+  if (ui.confirm) {
+    html = `<div class="scrim" data-act="close"></div><div class="modal"><div style="font-size:17px;font-weight:700;line-height:1.5">${ui.confirm.text}</div>
+      <div class="grid2" style="margin-top:16px"><button class="btn sm" data-act="close">取消</button><button class="btn sm primary" data-act="confirm-yes">確定</button></div></div>`;
+  } else if (st && st.phase === 'gameEnd' && st.config.simple) {
+    const g = st.g, w = g.pendingWinner;
+    html = `<div class="scrim"></div><div class="modal">
+      <div style="font-size:40px">🏆</div>
+      <div style="font-size:26px;font-weight:900;color:${TC(w)}">${tn(w)} 獲勝</div>
+      <div class="big">${g.score[0]} : ${g.score[1]}</div>
+      <button class="btn primary" data-act="sagain">再來一局</button>
+      <button class="btn" data-act="undo">↶ 復原這一球（還沒結束）</button>
+      <button class="btn sm" data-act="sdone" style="margin-top:8px;width:100%">回首頁</button>
+    </div>`;
+  } else if (ui.sheet === 'smenu' && st && st.g) {
+    const g = st.g;
+    html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div>
+      <h2 style="margin-top:0">修正比分</h2>
+      ${[0, 1].map(t => `<div class="adjrow"><span class="nm">${chip(t)}${tn(t)}</span><button data-act="adj" data-team="${t}" data-val="-1">−</button><span class="v">${g.score[t]}</span><button data-act="adj" data-team="${t}" data-val="1">+</button></div>`).join('')}
+      <div class="grid2" style="margin-top:12px">
+        <button class="btn sm" data-act="op" data-val="forceSideOut">交換發球權</button>
+        ${PB.showServerNum(st) ? '<button class="btn sm" data-act="op" data-val="toggleServerNum">第 1⇄2 位發球</button>' : ''}
+      </div>
+      <button class="btn sm" data-act="ask-srestart" style="margin-top:8px;width:100%">重新開始這局</button>
+      <button class="btn sm danger" data-act="ask-home" style="margin-top:8px;width:100%">結束並回首頁</button>
+      <button class="btn" data-act="close">關閉</button>
+    </div>`;
+  } else if (st && st.phase === 'gameEnd') {
+    const g = st.g, w = g.pendingWinner, need = PB.gamesNeeded(st.config);
+    const matchOver = st.wins[w] + 1 >= need;
+    html = `<div class="scrim"></div><div class="modal">
+      <div class="sub">第 ${g.n} 局結束？</div>
+      <div style="font-size:22px;font-weight:800;color:${TC(w)};margin-top:6px">${tn(w)} 拿下本局</div>
+      <div class="big">${g.score[0]} : ${g.score[1]}</div>
+      ${matchOver ? `<div class="sub" style="color:var(--gold)">確認後 ${tn(w)} 贏得比賽</div>` : ''}
+      <button class="btn primary" data-act="confirm-game">${matchOver ? '確認，結束比賽' : '確認，進入下一局'}</button>
+      <div class="grid2" style="margin-top:8px"><button class="btn sm" data-act="undo">↶ 復原這一球</button><button class="btn sm" data-act="continue-game">繼續打（不結束）</button></div>
+    </div>`;
+  } else if (st && st.phase === 'playing' && st.g.endChangePrompt) {
+    html = `<div class="scrim"></div><div class="modal">
+      <div style="font-size:30px">🔄</div>
+      <div style="font-size:19px;font-weight:800;margin:6px 0">換場時間</div>
+      <div class="sub">已有隊伍達到 ${PB.endChangeMark(st)} 分，依規則雙方交換場地（比分、發球與站位不變）。</div>
+      <button class="btn primary" data-act="ack-end" data-val="1">已換場（畫面上下對調）</button>
+      <button class="btn" data-act="ack-end" data-val="0">略過</button>
+    </div>`;
+  } else if (ui.sheet === 'menu' && st && st.g) {
+    const g = st.g, dbl = PB.isDoubles(st);
+    html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div>
+      <h2 style="margin-top:0">比分調整</h2>
+      ${[0, 1].map(t => `<div class="adjrow"><span class="nm">${chip(t)}${tn(t)}</span><button data-act="adj" data-team="${t}" data-val="-1">−</button><span class="v">${g.score[t]}</span><button data-act="adj" data-team="${t}" data-val="1">+</button></div>`).join('')}
+      <h2>發球修正</h2>
+      <div class="grid2">
+        <button class="btn sm" data-act="op" data-val="forceSideOut">交換發球權</button>
+        ${dbl ? `<button class="btn sm" data-act="op" data-val="swapServerPlayer">換隊友發球</button>` : ''}
+        ${PB.showServerNum(st) ? `<button class="btn sm" data-act="op" data-val="toggleServerNum">發球編號 1⇄2（目前 ${g.serverNum}）</button>` : ''}
+      </div>
+      ${dbl ? `<h2>站位修正（左右交換）</h2><div class="grid2">${[0, 1].map(t => `<button class="btn sm" data-act="swappos" data-team="${t}">${chip(t)}${tn(t)} 左右互換</button>`).join('')}</div>` : ''}
+      <h2>暫停 / 場地</h2>
+      <div class="grid2">
+        ${[0, 1].map(t => `<button class="btn sm" data-act="timeout" data-team="${t}" ${g.timeouts[t] >= PB.timeoutsAllowed(st) ? 'disabled style="opacity:.4"' : ''}>${chip(t)}${tn(t)} 暫停 ${g.timeouts[t]}/${PB.timeoutsAllowed(st)}</button>`).join('')}
+        <button class="btn sm" data-act="op" data-val="swapEnds" style="grid-column:1/-1">🔄 換場（畫面上下對調）</button>
+      </div>
+      <h2>賽局進程</h2>
+      <div class="grid2">
+        ${[0, 1].map(t => `<button class="btn sm" data-act="ask-endgame" data-team="${t}">判 ${tn(t)} 贏本局</button>`).join('')}
+      </div>
+      <button class="btn sm danger" data-act="ask-endmatch" style="margin-top:8px;width:100%">結束整場比賽</button>
+      <button class="btn sm danger" data-act="ask-reset" style="margin-top:8px;width:100%">放棄並重新設定</button>
+      <button class="btn" data-act="close">關閉</button>
+    </div>`;
+  } else if (ui.sheet === 'log' && st && st.g) {
+    const resTxt = e => {
+      if (e.type === 'manual') return `<span style="color:var(--gold)">✎ ${esc(e.text)}</span>`;
+      const who = `${chip(e.winner)}${tn(e.winner)}贏球`;
+      const m = { point: '得分', second: '換第二發球員', sideout: '換發球權', 'sideout-point': '得分並換發', 'sideout-nopoint': '換發（決勝分須發球得）' }[e.result];
+      return `${esc(e.before)}　${esc(e.server)}發 → ${who}，<span class="res">${m} → ${esc(e.after)}</span>`;
+    };
+    const items = st.g.log.slice().reverse().map(e => `<div class="it"><span class="no">#${e.i}</span><span>${resTxt(e)}</span></div>`).join('') || '<div class="sub">尚無紀錄</div>';
+    html = `<div class="scrim" data-act="close"></div><div class="sheet"><div class="grab"></div><h2 style="margin-top:0">第 ${st.g.n} 局紀錄（新→舊）</h2><div class="log">${items}</div><button class="btn" data-act="close">關閉</button></div>`;
+  }
+  ov.innerHTML = html; ov.className = html ? 'show' : '';
+}
+
+/* ---------- actions ---------- */
+function ask(text, fn) { ui.confirm = { text, fn }; renderOverlay(); }
+function render() {
+  const app = document.getElementById('app');
+  if (!st) app.innerHTML = nav.screen === 'simple' ? renderSimpleSetup() : nav.screen === 'pro' ? renderSetup() : renderHome();
+  else if (st.phase === 'pregame') app.innerHTML = renderPregame();
+  else if (st.phase === 'matchEnd') app.innerHTML = renderMatchEnd();
+  else if (st.config.simple) app.innerHTML = renderSimplePlay();
+  else { app.innerHTML = renderPlay(); requestAnimationFrame(drawServeLine); }
+  renderOverlay();
+}
+function resultText() {
+  const L = [`匹克球比賽結果（${new Date().toLocaleDateString('zh-TW')}）`, `${PB.teamName(st, 0)} vs ${PB.teamName(st, 1)}　局數 ${st.wins[0]}:${st.wins[1]}`];
+  st.games.forEach(g => L.push(`第${g.n}局 ${g.score[0]}:${g.score[1]}${g.unfinished ? '（未完）' : ''}`));
+  if (st.matchWinner !== null) L.push(`勝方：${PB.teamName(st, st.matchWinner)}`);
+  return L.join('\n');
+}
+const actions = {
+  draft(d) {
+    let v = d.val;
+    if (d.key === 'target') { if (v === 'custom') { draft.target = 7; } else draft.target = +v; }
+    else if (['winBy', 'bestOf'].includes(d.key)) draft[d.key] = +v;
+    else if (d.key === 'endChange') draft.endChange = v === '1';
+    else draft[d.key] = v;
+    save(); render();
+  },
+  'start-match'() { st = PB.createMatch(Object.assign({}, draft, { simple: false })); history = []; save(); render(); },
+  go(d) { nav.screen = d.val; ui.sheet = null; save(); render(); window.scrollTo(0, 0); },
+  gohome() { st = null; history = []; nav.screen = 'home'; save(); render(); },
+  stype(d) { nav.type = d.val; save(); render(); },
+  starget(d) { nav.target = d.val === 'custom' ? 7 : +d.val; save(); render(); },
+  sfirst(d) { if (ui.rolling) return; nav.first = +d.val; nav.random = false; save(); render(); },
+  srandom() {
+    if (ui.rolling) return;
+    ui.rolling = true; render();
+    const pick = crypto.getRandomValues(new Uint8Array(1))[0] & 1;
+    let i = 0; const steps = 9 + pick;            // land on `pick`
+    const tick = () => {
+      const a = document.getElementById('pk0'), b = document.getElementById('pk1');
+      if (a && b) { a.classList.toggle('on', i % 2 === 0); b.classList.toggle('on', i % 2 === 1); }
+      if (++i < steps) setTimeout(tick, 60 + i * 12);
+      else { ui.rolling = false; nav.first = pick; nav.random = true; save(); render(); }
+    };
+    tick();
+  },
+  sstart() {
+    if (nav.first === null) return;
+    const teams = nav.type === 'singles' ? SIMPLE_TEAMS.map(t => ({ name: t.name, players: [t.name] })) : SIMPLE_TEAMS;
+    st = PB.createMatch({ simple: true, type: nav.type === 'singles' ? 'singles' : 'doubles', scoring: 'sideout', target: nav.target, winBy: 2, bestOf: 1, endChange: false, teams });
+    st.pre = { servingTeam: nav.first, starters: [0, 0], topTeam: 0 };
+    PB.startGame(st); history = []; save(); render();
+  },
+  sagain() {   // next game: by default the other side serves first; user can change / re-randomise
+    const first = st.g.firstServingTeam;
+    nav.first = 1 - first; nav.random = false; nav.target = st.config.target; nav.type = st.config.type;
+    st = null; history = []; nav.screen = 'simple'; save(); render();
+  },
+  sdone() { st = null; history = []; nav.screen = 'home'; save(); render(); },
+  'ask-srestart'() { ask('重新開始這局？（比分歸零，同一方先發）', () => { const f = st.g.firstServingTeam, cfg = st.config; st = PB.createMatch(cfg); st.pre = { servingTeam: f, starters: [0, 0], topTeam: 0 }; PB.startGame(st); history = []; save(); }); },
+  'ask-home'() { ask('結束這局並回到首頁？', () => { st = null; history = []; nav.screen = 'home'; save(); }); },
+  'back-setup'() { draft = PB.clone(st.config); st = null; history = []; nav.screen = 'pro'; save(); render(); },
+  pre(d) {
+    if (d.key === 'starter') st.pre.starters[+d.team] = +d.val; else st.pre[d.key] = +d.val;
+    save(); render();
+  },
+  'start-game'() { act(s => PB.startGame(s)); },
+  rally(d) { const t = +d.team; act(s => PB.rally(s, t)); flash(t); },
+  undo() { ui.sheet = null; undo(); },
+  sheet(d) { ui.sheet = d.val; renderOverlay(); },
+  close() { ui.sheet = null; ui.confirm = null; renderOverlay(); },
+  'confirm-yes'() { const f = ui.confirm && ui.confirm.fn; ui.confirm = null; ui.sheet = null; f && f(); render(); },
+  adj(d) { act(s => PB.adjustScore(s, +d.team, +d.val)); },
+  op(d) { act(s => PB[d.val](s)); toast('已更新'); },
+  swappos(d) { act(s => PB.swapPositions(s, +d.team)); toast('已交換站位'); },
+  timeout(d) { act(s => PB.useTimeout(s, +d.team)); toast('暫停已記錄'); },
+  'ask-endgame'(d) { const t = +d.team; ask(`確定判定 ${tn(t)} 贏得第 ${st.g.n} 局？（${st.g.score[0]}:${st.g.score[1]}）`, () => act(s => PB.endGameManual(s, t))); },
+  'ask-endmatch'() { ask('確定現在結束整場比賽？', () => act(s => PB.endMatch(s))); },
+  'ask-reset'() { ask('放棄目前比賽並回到設定頁？', () => { draft = PB.clone(st.config); st = null; history = []; nav.screen = 'pro'; save(); }); },
+  'confirm-game'() { act(s => PB.confirmGameEnd(s)); },
+  'continue-game'() { act(s => PB.continueGame(s)); toast('繼續比賽，可從「更多」手動結束本局'); },
+  'ack-end'(d) { act(s => PB.ackEndChange(s, d.val === '1')); },
+  rematch() { const cfg = st.config; st = PB.createMatch(cfg); history = []; save(); render(); },
+  newmatch() { draft = PB.clone(st.config); st = null; history = []; nav.screen = 'pro'; save(); render(); },
+  copy() {
+    const t = resultText();
+    try { navigator.clipboard.writeText(t).then(() => toast('已複製'), () => ask(`<pre style="text-align:left;white-space:pre-wrap;font-size:14px">${esc(t)}</pre>`, () => { })); }
+    catch (e) { ask(`<pre style="text-align:left;white-space:pre-wrap;font-size:14px">${esc(t)}</pre>`, () => { }); }
+  }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const fn = actions[el.dataset.act]; if (fn) fn(el.dataset);
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.name !== undefined) {
+    const t = +el.dataset.name, f = el.dataset.field;
+    if (f === 'name') draft.teams[t].name = el.value; else draft.teams[t].players[+f.slice(1)] = el.value;
+    save();
+  } else if (el.dataset.snum) { nav.target = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); save();
+  } else if (el.dataset.num) { draft[el.dataset.num] = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); save(); }
+});
+window.addEventListener('resize', () => requestAnimationFrame(drawServeLine));
+load(); render();
+</script>
+</body>
+</html>
